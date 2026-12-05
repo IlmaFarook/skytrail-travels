@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 const MyBookingsPage = lazy(() => import('./pages/MyBookingsPage'));
 const BookingConfirmationPage = lazy(() => import('./pages/BookingConfirmationPage'));
+const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 import GalleryPage from './pages/GalleryPage';
 import AboutPage from './pages/AboutPage';
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/packages/:id" element={<PackagePage />} />
         <Route path="/booking" element={<BookingPage />} />
         <Route path="/booking/confirmation/:reference" element={<BookingConfirmationPage />} />
+        <Route path="/payment/result/:reference" element={<PaymentResultPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/my-bookings" element={<MyBookingsPage />} />

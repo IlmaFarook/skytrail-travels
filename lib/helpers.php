@@ -79,7 +79,7 @@ function csp_header() {
     header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
         . "style-src 'self'; font-src 'self'; "
         . "img-src 'self' data:; frame-src https://www.openstreetmap.org; connect-src 'self'; "
-        . "base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+        . "base-uri 'self'; form-action " . payment_form_targets() . "; frame-ancestors 'none'");
 }
 
 // Escapes % and _ so a visitor's text is matched literally in a LIKE (use with ESCAPE '\\').

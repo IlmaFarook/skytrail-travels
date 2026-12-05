@@ -17,7 +17,7 @@ export default function GalleryPage() {
 
   return (
     <>
-      <div className="page-header"><div className="container"><p className="eyebrow">{t('gallery.eyebrow')}</p><h1>{t('gallery.heading')}</h1><p>{t('gallery.intro')}</p></div></div>
+      <div className="page-header page-header-slim"><div className="container"><p className="eyebrow">{t('gallery.eyebrow')}</p><h1>{t('gallery.heading')}</h1><p>{t('gallery.intro')}</p></div></div>
 
       <section className="container">
         <div className="gallery-grid">
@@ -33,7 +33,7 @@ export default function GalleryPage() {
 
       {destinations !== null && (
       <section className="container">
-        <header className="section-head"><span className="section-num">•</span><div><h2 className="section-title">{t('gallery.journalTitle')}</h2><p className="section-sub">{t('gallery.journalSub')}</p></div></header>
+        <header className="section-head"><div><h2 className="section-title">{t('gallery.journalTitle')}</h2><p className="section-sub">{t('gallery.journalSub')}</p></div></header>
         <div className="grid">
           {posts === null && <p>{t('gallery.loadingPosts')}</p>}
           {posts?.map((p, i) => (

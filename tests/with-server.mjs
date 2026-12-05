@@ -16,7 +16,7 @@ clean();
 const server = spawn('php', ['-S', `localhost:${port}`, '-t', 'public', 'router.php'], {
   stdio: 'ignore',
   detached: true, // its own process group, so the workers stop with it
-  env: { ...process.env, SKYTRAIL_DB: db, SKYTRAIL_NO_BACKUP: '1', PHP_CLI_SERVER_WORKERS: '4' },
+  env: { ...process.env, SKYTRAIL_DB: db, SKYTRAIL_NO_BACKUP: '1', PHP_CLI_SERVER_WORKERS: '4', PAYMENT_PROVIDER: 'test', PAYMENT_TEST_SECRET: 'test-gateway-secret' },
 });
 
 async function ready() {

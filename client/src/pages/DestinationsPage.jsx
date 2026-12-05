@@ -51,7 +51,7 @@ export default function DestinationsPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header page-header-slim">
         <div className="container">
           <p className="eyebrow">{t('destinations.eyebrow')}</p>
           <h1>{t('destinations.heading')}</h1>
@@ -90,8 +90,10 @@ export default function DestinationsPage() {
             <input type="text" id="f-q" placeholder={t('destinations.filters.keywordPlaceholder')}
               value={q} onChange={e => setQ(e.target.value)} />
           </div>
-          <div className="field"><button type="submit" className="btn btn-primary">{t('destinations.filters.apply')}</button></div>
-          <div className="field"><button type="button" className="btn btn-outline" onClick={clearFilters}>{t('common.clear')}</button></div>
+          <div className="filter-actions">
+            <button type="submit" className="btn btn-primary btn-sm">{t('destinations.filters.apply')}</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={clearFilters}>{t('common.clear')}</button>
+          </div>
         </form>
 
         <p className="result-count">
@@ -99,7 +101,7 @@ export default function DestinationsPage() {
         </p>
         <CurrencyNote />
         <h2 className="sr-only">{t('destinations.resultsHeading')}</h2>
-        <div className="grid">
+        <div className="grid package-grid">
           {packages?.length === 0 && <p>{t('destinations.none')}</p>}
           {packages?.map(p => <PackageCard key={p.id} pkg={p} />)}
         </div>

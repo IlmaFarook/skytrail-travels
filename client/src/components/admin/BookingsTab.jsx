@@ -57,12 +57,13 @@ export default function BookingsTab({ onChange }) {
               <th>{t('admin.bookings.headers.travelDate')}</th>
               <th>{t('admin.bookings.headers.travellers')}</th>
               <th>{t('admin.bookings.headers.status')}</th>
+              <th>{t('admin.bookings.headers.payment')}</th>
               <th>{t('admin.bookings.headers.update')}</th>
             </tr>
           </thead>
           <tbody>
-            {shown === null && <tr><td colSpan={7}>{t('common.loading')}</td></tr>}
-            {shown?.length === 0 && <tr><td colSpan={7}>{t('admin.bookings.none')}</td></tr>}
+            {shown === null && <tr><td colSpan={8}>{t('common.loading')}</td></tr>}
+            {shown?.length === 0 && <tr><td colSpan={8}>{t('admin.bookings.none')}</td></tr>}
             {shown?.map(b => (
               <tr key={b.id}>
                 <td className="booking-ref">{b.reference}</td>
@@ -71,6 +72,7 @@ export default function BookingsTab({ onChange }) {
                 <td>{b.travel_date}</td>
                 <td>{b.travellers}</td>
                 <td><span className={`status-pill status-${b.status}`}>{t(`status.${b.status}`)}</span></td>
+                <td><span className={`status-pill status-pay-${b.paid ? 'Paid' : 'Unpaid'}`}>{t(`payment.status.${b.paid ? 'Paid' : 'Unpaid'}`)}</span></td>
                 <td>
                   <select aria-label={t('admin.bookings.statusFor', { id: b.id })} value={b.status} onChange={e => changeStatus(b.id, e.target.value)}>
                     {statuses.map(s => <option key={s} value={s}>{t(`status.${s}`)}</option>)}

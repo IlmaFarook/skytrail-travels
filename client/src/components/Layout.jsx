@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
@@ -7,6 +7,7 @@ import Logo from './Logo';
 import CompareBar from './CompareBar';
 import SocialLinks from './SocialLinks';
 import CurrencySwitcher from './CurrencySwitcher';
+import ThemeToggle from './ThemeToggle';
 import ErrorBoundary from './ErrorBoundary';
 
 function AuthLinks({ onNavigate }) {
@@ -45,7 +46,14 @@ export default function Layout() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { business } = useSite();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+
+  // A new page opens at the top; a link with a #section scrolls to that section.
+  useEffect(() => {
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+    if (target) target.scrollIntoView({ behavior: 'instant' });
+    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname, hash]);
 
   const navLinks = [
     { to: '/', label: t('nav.home'), end: true },
@@ -80,9 +88,9 @@ export default function Layout() {
             <div id="nav-auth-area-mobile">
               <AuthLinks onNavigate={() => setOpen(false)} />
             </div>
-            <div className="nav-currency-mobile"><CurrencySwitcher idSuffix="-mobile" /></div>
+            <div className="nav-currency-mobile"><CurrencySwitcher idSuffix="-mobile" /><ThemeToggle /></div>
           </nav>
-          <div id="nav-auth-area"><CurrencySwitcher /><AuthLinks /></div>
+          <div id="nav-auth-area"><CurrencySwitcher /><ThemeToggle /><AuthLinks /></div>
         </div>
       </header>
 

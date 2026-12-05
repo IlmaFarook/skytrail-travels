@@ -14,6 +14,7 @@ function valid_future_date($date) {
 
 // the total price of a booking row, in the visitor's currency
 function add_booking_prices(&$row, $currency) {
+    $row['paid'] = !empty($row['paid']);
     $row['currency'] = $currency['code'];
     $row['total_price'] = $row['price'] * $row['travellers'];
     $row['total_converted'] = convert_lkr($row['total_price'], $currency);
@@ -84,7 +85,7 @@ if ($method === 'POST' && $path === '/api/bookings') {
 
 if ($method === 'GET' && $path === '/api/bookings/mine') {
     $user = require_auth();
-    $stmt = $db->prepare('SELECT b.*, p.title AS package_title, p.price FROM bookings b
+    $stmt = $db->prepare('SELECT b.*, p.title AS package_title, p.price, ' . PAID_SQL . ' FROM bookings b
         JOIN packages p ON b.package_id = p.id WHERE b.user_id = ? ORDER BY b.created_at DESC, b.id DESC');
     $stmt->execute([$user['id']]);
     $currency = selected_currency($db);
@@ -98,7 +99,7 @@ if ($method === 'GET' && $path === '/api/bookings/mine') {
 // one of your own bookings by its reference (used by the confirmation page)
 if ($method === 'GET' && preg_match('#^/api/bookings/reference/([A-Za-z0-9-]{6,20})$#', $path, $m)) {
     $user = require_auth();
-    $stmt = $db->prepare('SELECT b.*, p.title AS package_title, p.price, d.name AS destination_name, d.country AS destination_country
+    $stmt = $db->prepare('SELECT b.*, p.title AS package_title, p.price, ' . PAID_SQL . ', d.name AS destination_name, d.country AS destination_country
         FROM bookings b JOIN packages p ON b.package_id = p.id JOIN destinations d ON p.destination_id = d.id
         WHERE b.reference = ? AND b.user_id = ?');
     $stmt->execute([strtoupper($m[1]), $user['id']]);
@@ -147,6 +148,9 @@ if ($method === 'POST' && preg_match('#^/api/bookings/([0-9]+)/cancel$#', $path,
     }
     if ($booking['status'] !== 'Pending' && $booking['status'] !== 'Confirmed') {
         json_response(['error' => t('booking.cancel_locked')], 409);
+    }
+    if (booking_is_paid($db, (int) $booking['id'])) {
+        json_response(['error' => t('booking.cancel_paid')], 409); // staff handle the refund, so the customer cannot cancel it alone
     }
     $db->prepare("UPDATE bookings SET status = 'Cancelled' WHERE id = ?")->execute([$booking['id']]);
     json_response(['ok' => true]);

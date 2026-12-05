@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import CurrencyNote from '../components/CurrencyNote';
+import PayButton from '../components/PayButton';
 import usePageMeta from '../hooks/usePageMeta';
 import { LoginRedirect } from '../lib/access';
 import { formatPhone } from '../lib/phone';
@@ -61,7 +62,7 @@ export default function BookingConfirmationPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header page-header-compact">
         <div className="container">
           <p className="eyebrow">{t('confirmation.eyebrow')}</p>
           <h1>{t('confirmation.heading')}</h1>
@@ -69,7 +70,7 @@ export default function BookingConfirmationPage() {
         </div>
       </div>
 
-      <section className="container">
+      <section className="container checkout-section">
         <div className="confirm-card">
           <div className="confirm-ref">
             <div>
@@ -82,6 +83,20 @@ export default function BookingConfirmationPage() {
           </div>
           <p className="muted small" role="status">{copied ? t('confirmation.copiedNote') : t('confirmation.keep')}</p>
 
+          {!booking.paid && (booking.status === 'Pending' || booking.status === 'Confirmed') && (
+            <div className="pay-box">
+              <div>
+                <h2>{t('payment.boxTitle')}</h2>
+                <p>{t('payment.boxText')}</p>
+              </div>
+              <div className="pay-box-action">
+                <PayButton bookingId={booking.id} amount={booking.total_price} />
+              </div>
+              <p className="muted small pay-box-note">{t('payment.lkrNote')}</p>
+            </div>
+          )}
+
+
           <dl className="confirm-details">
             {details.map(([key, value]) => (
               <div key={key}>
@@ -92,6 +107,10 @@ export default function BookingConfirmationPage() {
             <div>
               <dt>{t('confirmation.details.status')}</dt>
               <dd><span className={`status-pill status-${booking.status}`}>{t(`status.${booking.status}`)}</span></dd>
+            </div>
+            <div>
+              <dt>{t('confirmation.details.payment')}</dt>
+              <dd><span className={`status-pill status-pay-${booking.paid ? 'Paid' : 'Unpaid'}`}>{t(`payment.status.${booking.paid ? 'Paid' : 'Unpaid'}`)}</span></dd>
             </div>
           </dl>
           <CurrencyNote />

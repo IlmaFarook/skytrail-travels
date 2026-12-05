@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import usePageMeta from '../hooks/usePageMeta';
 import { LoginRedirect } from '../lib/access';
 import BookingsTab from '../components/admin/BookingsTab';
+import PaymentsTab from '../components/admin/PaymentsTab';
 import PackagesTab from '../components/admin/PackagesTab';
 import DestinationsTab from '../components/admin/DestinationsTab';
 import CustomersTab from '../components/admin/CustomersTab';
@@ -14,7 +15,7 @@ import MessagesTab from '../components/admin/MessagesTab';
 import CurrenciesTab from '../components/admin/CurrenciesTab';
 import SiteTab from '../components/admin/SiteTab';
 
-const tabIds = ['bookings', 'packages', 'destinations', 'customers', 'content', 'messages', 'currencies', 'site'];
+const tabIds = ['bookings', 'payments', 'packages', 'destinations', 'customers', 'content', 'messages', 'currencies', 'site'];
 
 export default function AdminPage() {
   const { t } = useTranslation();
@@ -81,6 +82,7 @@ export default function AdminPage() {
 
         <div id="admin-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
           {tab === 'bookings' && <BookingsTab onChange={loadStats} />}
+          {tab === 'payments' && <PaymentsTab />}
           {tab === 'packages' && <PackagesTab onChange={loadStats} />}
           {tab === 'destinations' && <DestinationsTab />}
           {tab === 'customers' && <CustomersTab />}

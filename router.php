@@ -6,6 +6,7 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/lib/lang.php';
 require_once __DIR__ . '/lib/rules.php';
 require __DIR__ . '/lib/helpers.php';
+require __DIR__ . '/lib/payments.php';
 require __DIR__ . '/lib/currency.php';
 require __DIR__ . '/lib/site.php';
 require __DIR__ . '/lib/seo.php';
@@ -20,9 +21,13 @@ if (is_file(__DIR__ . '/public' . $uri)) {
 
 security_headers();
 
+// behind Render the site is served over HTTPS, so the cookie should never travel over plain HTTP
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 session_set_cookie_params([
     'lifetime' => 60 * 60 * 4,
     'path' => '/',
+    'secure' => $https,
     'httponly' => true,
     'samesite' => 'Lax',
 ]);
@@ -54,6 +59,9 @@ if (preg_match('#^/(assets|images|fonts)/#', $path)) {
     exit;
 }
 
+// the built-in test payment gateway has pages of its own
+require __DIR__ . '/routes/gateway.php';
+
 // every non-API page gets the React shell, with the title and meta tags
 // for that page filled in here
 if (strpos($path, '/api/') !== 0) {
@@ -74,6 +82,7 @@ if (strpos($path, '/api/') !== 0) {
 require __DIR__ . '/routes/public.php';
 require __DIR__ . '/routes/auth.php';
 require __DIR__ . '/routes/bookings.php';
+require __DIR__ . '/routes/payments.php';
 require __DIR__ . '/routes/admin.php';
 
 json_response(['error' => t('error.not_found')], 404);

@@ -12,7 +12,8 @@
     "test": "node tests/with-server.mjs node --test tests/api.test.mjs",
     "test:e2e": "node tests/with-server.mjs node --test tests/e2e.test.mjs",
     "test:db": "node --test tests/db.test.mjs",
-    "test:i18n": "node --test tests/i18n.test.mjs"
+    "test:i18n": "node --test tests/i18n.test.mjs",
+    "test:payhere": "node --test tests/payhere.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

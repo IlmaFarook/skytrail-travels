@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { useCurrency } from '../context/CurrencyContext';
 import CurrencyNote from '../components/CurrencyNote';
+import PayButton from '../components/PayButton';
 import { useAuth } from '../context/AuthContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useRules } from '../context/SiteContext';
@@ -92,12 +93,12 @@ export default function MyBookingsPage() {
 
   return (
     <>
-      <div className="page-header"><div className="container"><p className="eyebrow">{t('myBookings.eyebrow')}</p><h1>{t('myBookings.heading')}</h1><p>{t('myBookings.intro')}</p></div></div>
+      <div className="page-header page-header-slim"><div className="container"><p className="eyebrow">{t('myBookings.eyebrow')}</p><h1>{t('myBookings.heading')}</h1><p>{t('myBookings.intro')}</p></div></div>
       <section className="container">
         {alert && <div className={`alert alert-${alert.type} alert-wide`} role="status">{alert.text}</div>}
 
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table table-cards">
             <thead>
               <tr>
                 <th>{t('myBookings.headers.reference')}</th>
@@ -106,25 +107,33 @@ export default function MyBookingsPage() {
                 <th>{t('myBookings.headers.travellers')}</th>
                 <th>{t('myBookings.headers.price')}</th>
                 <th>{t('myBookings.headers.status')}</th>
+                <th>{t('myBookings.headers.payment')}</th>
                 <th>{t('myBookings.headers.actions')}</th>
               </tr>
             </thead>
             <tbody>
-              {bookings === null && <tr><td colSpan={7}>{t('common.loading')}</td></tr>}
+              {bookings === null && <tr><td colSpan={8}>{t('common.loading')}</td></tr>}
               {bookings?.length === 0 && (
-                <tr><td colSpan={7}>{t('myBookings.empty')} <Link to="/destinations">{t('common.browsePackages')}</Link>.</td></tr>
+                <tr><td colSpan={8}>{t('myBookings.empty')} <Link to="/destinations">{t('common.browsePackages')}</Link>.</td></tr>
               )}
               {bookings?.map(b => (
                 <tr key={b.id}>
-                  <td className="booking-ref">{b.reference}</td>
-                  <td>{b.package_title}</td>
-                  <td>{b.travel_date}</td>
-                  <td>{b.travellers}</td>
-                  <td>{money(b.total_converted, b.currency)}</td>
-                  <td><span className={`status-pill status-${b.status}`}>{t(`status.${b.status}`)}</span></td>
-                  <td className="row-actions">
+                  <td className="booking-ref" data-label={t('myBookings.headers.reference')}>{b.reference}</td>
+                  <td data-label={t('myBookings.headers.package')}>{b.package_title}</td>
+                  <td data-label={t('myBookings.headers.travelDate')}>{b.travel_date}</td>
+                  <td data-label={t('myBookings.headers.travellers')}>{b.travellers}</td>
+                  <td data-label={t('myBookings.headers.price')}>{money(b.total_converted, b.currency)}</td>
+                  <td data-label={t('myBookings.headers.status')}><span className={`status-pill status-${b.status}`}>{t(`status.${b.status}`)}</span></td>
+                  <td data-label={t('myBookings.headers.payment')}>
+                    <span className={`status-pill status-pay-${b.paid ? 'Paid' : 'Unpaid'}`}>{t(`payment.status.${b.paid ? 'Paid' : 'Unpaid'}`)}</span>
+                    {!b.paid && (b.status === 'Pending' || b.status === 'Confirmed') && (
+                      <div className="pay-cell"><PayButton bookingId={b.id} amount={b.total_price} className="btn btn-primary btn-sm" short /></div>
+                    )}
+                  </td>
+                  <td className="row-actions" data-label={t('myBookings.headers.actions')}>
                     {b.status === 'Pending' && <button type="button" className="btn btn-outline btn-sm" onClick={() => startEdit(b)}>{t('common.edit')}</button>}
-                    {(b.status === 'Pending' || b.status === 'Confirmed') && <button type="button" className="btn btn-outline btn-sm" onClick={() => cancel(b)}>{t('common.cancel')}</button>}
+                    {(b.status === 'Pending' || b.status === 'Confirmed') && !b.paid && <button type="button" className="btn btn-outline btn-sm" onClick={() => cancel(b)}>{t('common.cancel')}</button>}
+                    {b.paid && b.status !== 'Cancelled' && b.status !== 'Completed' && <span className="muted small">{t('myBookings.paidNote')}</span>}
                     {(b.status === 'Cancelled' || b.status === 'Completed') && <span className="muted">{t('myBookings.noChanges')}</span>}
                   </td>
                 </tr>

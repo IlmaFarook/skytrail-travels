@@ -72,6 +72,9 @@ export default function BookingPage() {
     }
   };
 
+  const people = Number(form.travellers);
+  const estimate = pkg && Number.isInteger(people) && people > 0 ? money(pkg.price_converted * people, pkg.currency) : null;
+
   const packageLabel = pkgError
     ? pkgError
     : pkg
@@ -80,14 +83,14 @@ export default function BookingPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header page-header-compact">
         <div className="container">
           <h1>{t('booking.heading')}</h1>
           <p>{packageLabel}</p>
         </div>
       </div>
 
-      <section className="container">
+      <section className="container checkout-section">
         {loading ? (
           <p>{t('common.loading')}</p>
         ) : !user ? (
@@ -99,7 +102,8 @@ export default function BookingPage() {
         ) : (
           <>
             {alert && <div className={`alert alert-${alert.type}`}>{alert.text}</div>}
-            <form className="form-card" onSubmit={onSubmit} noValidate>
+            <form className="form-card form-card-wide" onSubmit={onSubmit} noValidate>
+              <div className="form-grid">
               <div className={`form-group${errors.full_name ? ' has-error' : ''}`}>
                 <label htmlFor="full_name">{t('booking.fullName')}</label>
                 <NameInput id="full_name" value={form.full_name} onChange={(full_name) => setForm(f => ({ ...f, full_name }))} />
@@ -133,7 +137,11 @@ export default function BookingPage() {
                 <LimitedTextarea id="special_requests" max={config?.specialRequestsMax} placeholder={t('booking.requestsPlaceholder')}
                   value={form.special_requests} onChange={update('special_requests')} />
               </div>
-              <button type="submit" className="btn btn-primary btn-block">{t('booking.submit')}</button>
+              </div>
+              <div className="form-bar">
+                {estimate && <p className="form-total"><span>{t('booking.estimatedTotal')}</span> <strong>{estimate}</strong></p>}
+                <button type="submit" className="btn btn-primary">{t('booking.submit')}</button>
+              </div>
             </form>
           </>
         )}

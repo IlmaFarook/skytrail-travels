@@ -44,6 +44,11 @@ export const api = {
   myBookings: () => request('/bookings/mine'),
   bookingByReference: (reference) => request(`/bookings/reference/${encodeURIComponent(reference)}`),
 
+  createPayment: (bookingId) =>
+    request('/payments', { method: 'POST', body: JSON.stringify({ booking_id: bookingId }) }),
+  getPayment: (reference) => request(`/payments/${encodeURIComponent(reference)}`),
+  adminPayments: () => request('/admin/payments'),
+
   sendContact: (payload) =>
     request('/contact', { method: 'POST', body: JSON.stringify(payload) }),
 

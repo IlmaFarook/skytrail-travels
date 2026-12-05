@@ -13,6 +13,9 @@ $rules = [
     'passwordMinLength' => 8,
     'compareMax' => 3,
     'bookingRefPrefix' => 'ST',
+    'paymentRefPrefix' => 'PAY',
+    'paymentCurrency' => 'LKR',
+    'paymentStatuses' => ['Created', 'Paid', 'Failed', 'Cancelled'],
     'suggestMinChars' => 2,
     'suggestMax' => 6,
     'popularMax' => 5,
@@ -45,5 +48,9 @@ function max_travel_date() {
 
 function rules_for_client() {
     global $rules;
-    return $rules + ['minTravelDate' => min_travel_date(), 'maxTravelDate' => max_travel_date()];
+    return $rules + [
+        'minTravelDate' => min_travel_date(),
+        'maxTravelDate' => max_travel_date(),
+        'paymentTestMode' => payment_provider() === 'test', // the page says so when no real gateway is connected
+    ];
 }

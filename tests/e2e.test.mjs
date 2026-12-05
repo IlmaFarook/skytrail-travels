@@ -254,7 +254,7 @@ test('admin can manage packages, customers, content and read messages', async ()
   await login(page, 'admin@skytrailtravels.lk', 'Admin@123');
   await page.goto(BASE + '/admin');
   await page.waitForSelector('[role="tab"]');
-  assert.equal(await page.locator('[role="tab"]').count(), 8);
+  assert.equal(await page.locator('[role="tab"]').count(), 9);
 
   // bookings tab shows the cancelled booking
   await page.waitForSelector('tbody tr');
@@ -563,7 +563,7 @@ test('accessibility: no serious or critical axe violations', async () => {
 
   const admin = await newPage();
   await login(admin, 'admin@skytrailtravels.lk', 'Admin@123');
-  for (const tab of ['bookings', 'packages', 'destinations', 'customers', 'content', 'messages', 'currencies', 'site']) {
+  for (const tab of ['bookings', 'payments', 'packages', 'destinations', 'customers', 'content', 'messages', 'currencies', 'site']) {
     await admin.goto(BASE + '/admin?tab=' + tab);
     await quiet_network(admin);
     await admin.waitForTimeout(400);
@@ -717,6 +717,91 @@ test('login and private pages: no login form for people already in, and a way ba
   await customer.waitForSelector('.alert-error');
   assert.equal(await customer.locator('.form-card a:has-text("Home")').count(), 1);
   await customer.context().close();
+});
+
+test('paying: a refused card, a declined card, then a paid booking with a receipt', async () => {
+  const page = await newPage();
+  await login(page, email, password);
+  await page.goto(BASE + '/booking?package=1');
+  await page.waitForSelector('#full_name');
+  await page.fill('#full_name', 'E2E Traveller');
+  await page.fill('#phone', '0771234567');
+  await pickDate(page, 'travel_date', futureDate(25));
+  await page.fill('#travellers', '2');
+  await page.click('button[type="submit"]');
+  await page.waitForURL(/\/booking\/confirmation\//);
+  const bookingRef = (await page.locator('#booking-reference').innerText()).trim();
+
+  // the confirmation page offers to pay, and sends the customer to the gateway's own page
+  const payButton = page.getByRole('button', { name: /^Pay LKR [\d,]+ now$/ });
+  await payButton.click();
+  await page.waitForURL(/\/test-gateway\/PAY/);
+  // the card fields format themselves as the customer types
+  await page.locator('#card_number').pressSequentially('4242abc424242424242499');
+  assert.equal(await page.inputValue('#card_number'), '4242 4242 4242 4242');
+  await page.locator('#expiry').pressSequentially('330');
+  assert.equal(await page.inputValue('#expiry'), '03/30');
+  await page.locator('#expiry').fill('');
+  await page.locator('#expiry').pressSequentially('1530');
+  assert.equal(await page.inputValue('#expiry'), '10/'); // digits that would make a month above 12 are ignored
+  await page.locator('#cvc').pressSequentially('12a3456');
+  assert.equal(await page.inputValue('#cvc'), '1234');
+  // a test card in the list fills the card fields in one click
+  await page.locator('.tc').nth(2).click();
+  assert.equal(await page.inputValue('#card_number'), '4000 0000 0000 0002');
+  assert.equal(await page.inputValue('#expiry'), '12/30');
+  assert.equal(await page.inputValue('#cvc'), '123');
+  assert.match(await page.innerText('body'), /no real money is taken/);
+  const pay = async (card) => {
+    await page.fill('#holder', 'E2E Traveller');
+    await page.fill('#card_number', card);
+    await page.fill('#expiry', '12/30');
+    await page.fill('#cvc', '123');
+    await page.click('button.pay');
+  };
+  await pay('4111 1111 1111 1111');
+  await page.waitForSelector('.error:has-text("real card numbers are not accepted")');
+  await pay('4000 0000 0000 0002');
+  await page.waitForURL(/\/payment\/result\/PAY/);
+  await page.waitForSelector('h1:has-text("did not go through")');
+  assert.match(await page.locator('.receipt').innerText(), /declined/i);
+
+  await payButton.click(); // try again
+  await page.waitForURL(/\/test-gateway\/PAY/);
+  await pay('4242 4242 4242 4242');
+  await page.waitForURL(/\/payment\/result\/PAY/);
+  await page.waitForSelector('h1:has-text("your payment is complete")');
+  const receipt = await page.locator('.receipt').innerText();
+  assert.match(receipt, new RegExp(bookingRef));
+  assert.match(receipt, /Visa ending 4242/);
+  assert.match(receipt, /paid/i);
+
+  await page.waitForTimeout(1500); // the heading fades in, and axe reads half-faded colours
+  const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+  assert.deepEqual(accessibility.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id), []);
+
+  await page.reload(); // the result comes from the server, so it is the same after a refresh
+  await page.waitForSelector('h1:has-text("your payment is complete")');
+  await page.click('a:has-text("View my bookings")');
+  await page.waitForSelector('tbody tr .status-pill');
+  const row = page.locator('tbody tr', { hasText: bookingRef });
+  assert.match(await row.innerText(), /confirmed[\s\S]*paid/i);
+  assert.equal(await row.locator('button:has-text("Cancel")').count(), 0, 'a paid booking cannot be cancelled by the customer');
+  await page.context().close();
+
+  // staff see the payments
+  const staff = await newPage();
+  await login(staff, 'admin@skytrailtravels.lk', 'Admin@123');
+  await staff.goto(BASE + '/admin?tab=payments');
+  await staff.waitForSelector('tbody tr .status-pill');
+  const list = await staff.locator('tbody').innerText();
+  assert.match(list, new RegExp(bookingRef));
+  assert.match(list, /failed/i);
+  assert.match(list, /paid/i);
+  await staff.goto(BASE + '/admin?tab=bookings');
+  await staff.waitForSelector('tbody tr .status-pill');
+  assert.match(await staff.locator('tbody tr', { hasText: bookingRef }).innerText(), /paid/i);
+  await staff.context().close();
 });
 
 test('no console errors during the whole run', () => {

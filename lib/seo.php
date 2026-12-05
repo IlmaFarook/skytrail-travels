@@ -122,6 +122,15 @@ function get_page_meta($path, $db) {
         ];
     }
 
+    if (preg_match('#^/payment/result/' . rule('paymentRefPrefix') . '[0-9]{4}-[A-Z0-9]{6}$#', $path)) {
+        return [
+            'title' => t('meta.payment_result.title'),
+            'description' => t('meta.payment_result.description'),
+            'noindex' => true,
+            'jsonld' => null,
+        ];
+    }
+
     return null;
 }
 
@@ -188,6 +197,8 @@ function show_robots() {
     echo "Disallow: /admin\n";
     echo "Disallow: /my-bookings\n";
     echo "Disallow: /booking/\n";
+    echo "Disallow: /payment/\n";
+    echo "Disallow: /test-gateway/\n";
     echo "Disallow: /api/\n\n";
     echo 'Sitemap: ' . site_url() . "/sitemap.xml\n";
 }

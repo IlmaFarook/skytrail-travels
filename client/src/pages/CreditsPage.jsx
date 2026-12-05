@@ -34,7 +34,7 @@ export default function CreditsPage() {
       <div className="page-header"><div className="container"><p className="eyebrow">{t('credits.eyebrow')}</p><h1>{t('credits.heading')}</h1><p>{t('credits.intro')}</p></div></div>
 
       <section className="container">
-        <header className="section-head"><span className="section-num">•</span><div><h2 className="section-title">{t('credits.photosTitle')}</h2><p className="section-sub">{t('credits.photosIntro')}</p></div></header>
+        <header className="section-head"><div><h2 className="section-title">{t('credits.photosTitle')}</h2><p className="section-sub">{t('credits.photosIntro')}</p></div></header>
         <div className="table-wrap">
           <table className="data-table">
             <thead>
@@ -56,7 +56,7 @@ export default function CreditsPage() {
       </section>
 
       <section className="container">
-        <header className="section-head"><span className="section-num">•</span><div><h2 className="section-title">{t('credits.othersTitle')}</h2></div></header>
+        <header className="section-head"><div><h2 className="section-title">{t('credits.othersTitle')}</h2></div></header>
         <ul className="credit-list">
           <li>{t('credits.fonts')}</li>
           <li>{t('credits.map')}</li>
@@ -65,7 +65,7 @@ export default function CreditsPage() {
       </section>
 
       <section className="container">
-        <header className="section-head"><span className="section-num">•</span><div><h2 className="section-title">{t('credits.factsTitle')}</h2><p className="section-sub">{t('credits.factsIntro')}</p></div></header>
+        <header className="section-head"><div><h2 className="section-title">{t('credits.factsTitle')}</h2><p className="section-sub">{t('credits.factsIntro')}</p></div></header>
         <ul className="credit-list">
           {facts.map(f => <li key={f.key}><ExternalLink href={f.url}>{t(`credits.${f.key}`)}</ExternalLink></li>)}
         </ul>

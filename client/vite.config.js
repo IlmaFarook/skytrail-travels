@@ -12,6 +12,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': 'http://localhost:3000',
+      '/test-gateway': 'http://localhost:3000', // the built-in payment test gateway is a PHP page
     },
   },
 })

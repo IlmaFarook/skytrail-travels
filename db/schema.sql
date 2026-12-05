@@ -102,3 +102,30 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- one booking can have several payment attempts; only one of them is ever Paid
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  reference TEXT NOT NULL UNIQUE,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id),
+  provider TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'LKR',
+  status TEXT NOT NULL DEFAULT 'Created',
+  card_brand TEXT,
+  card_last4 TEXT,
+  provider_ref TEXT,
+  failure_reason TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  paid_at TEXT
+);
+
+-- every message the gateway sends us, good or bad, kept as an audit trail
+CREATE TABLE IF NOT EXISTS payment_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  payment_id INTEGER REFERENCES payments(id),
+  provider TEXT NOT NULL,
+  signature_ok INTEGER NOT NULL,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

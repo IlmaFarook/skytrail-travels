@@ -1,6 +1,7 @@
 // API tests. Start the server first (npm start), then run: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 
 const BASE = process.env.TEST_URL || 'http://localhost:3100';
 const stamp = Date.now();
@@ -625,6 +626,163 @@ test('suggest: popular destinations follow the bookings made', async () => {
 });
 
 // ---------- logout ----------
+// ---------- payments ----------
+const TEST_SECRET = process.env.PAYMENT_TEST_SECRET || 'test-gateway-secret';
+
+// a message the way the test gateway sends it: signed with the secret the two sides share
+function gatewayMessage(reference, amount, status, extra = {}) {
+  const m = { payment_reference: reference, amount, currency: 'LKR', status, transaction_id: 'TEST-1', card_brand: 'Visa', card_last4: '4242', ...extra };
+  const signed = [m.payment_reference, m.amount, m.currency, m.status, m.transaction_id, m.card_brand, m.card_last4].join('|');
+  return { ...m, signature: createHmac('sha256', TEST_SECRET).update(signed).digest('hex') };
+}
+
+async function newBooking(who = customer, pkg = 1, travellers = 2) {
+  const res = await who('POST', '/api/bookings', { ...goodBooking(pkg), travellers });
+  return res.json.id;
+}
+
+async function startPayment(bookingId, who = customer) {
+  const res = await who('POST', '/api/payments', { booking_id: bookingId });
+  assert.equal(res.status, 201);
+  return res.json;
+}
+
+const sendToSite = (message) => client()('POST', '/api/payments/notify/test', message);
+
+test('a payment is worked out on the server and sends the customer to the gateway', async () => {
+  const id = await newBooking(customer, 1, 3);
+  const price = (await customer('GET', '/api/packages/1')).json.price;
+  assert.equal((await client()('POST', '/api/payments', { booking_id: id })).status, 401);
+  assert.equal((await other('POST', '/api/payments', { booking_id: id })).status, 404, 'someone else cannot pay for it');
+
+  const res = await customer('POST', '/api/payments', { booking_id: id, amount: 1 }); // an amount from the browser is ignored
+  assert.equal(res.status, 201);
+  assert.equal(res.json.amount, price * 3);
+  assert.match(res.json.reference, /^PAY\d{4}-[A-HJ-NP-Z2-9]{6}$/);
+  assert.equal(res.json.checkout.method, 'GET');
+  assert.equal(res.json.checkout.url, `/test-gateway/${res.json.reference}`);
+
+  const view = await customer('GET', `/api/payments/${res.json.reference}`);
+  assert.equal(view.json.status, 'Created');
+  assert.equal(view.json.amount, price * 3);
+  assert.equal(view.json.testMode, true);
+  assert.equal((await other('GET', `/api/payments/${res.json.reference}`)).status, 404);
+  assert.equal((await client()('GET', `/api/payments/${res.json.reference}`)).status, 401);
+
+  const cancelled = await newBooking();
+  await customer('POST', `/api/bookings/${cancelled}/cancel`);
+  assert.equal((await customer('POST', '/api/payments', { booking_id: cancelled })).status, 409, 'a cancelled booking cannot be paid');
+});
+
+test('only a correctly signed message can change a payment', async () => {
+  const p = await startPayment(await newBooking());
+  const good = gatewayMessage(p.reference, p.amount, 'success');
+
+  assert.equal((await sendToSite({ ...good, signature: 'not-the-signature' })).status, 400);
+  assert.equal((await sendToSite({ ...good, amount: 1 })).status, 400, 'changing the amount breaks the signature');
+  assert.equal((await sendToSite(gatewayMessage(p.reference, 1, 'success'))).status, 400, 'signed, but for the wrong amount');
+  assert.equal((await sendToSite(gatewayMessage('PAY0000-AAAAAA', 5, 'success'))).status, 404);
+  assert.equal((await sendToSite(gatewayMessage(p.reference, p.amount, 'maybe'))).status, 400, 'an unknown result is refused');
+  assert.equal((await customer('GET', `/api/payments/${p.reference}`)).json.status, 'Created', 'nothing above changed it');
+
+  assert.equal((await sendToSite(good)).status, 200);
+  const paid = (await customer('GET', `/api/payments/${p.reference}`)).json;
+  assert.equal(paid.status, 'Paid');
+  assert.equal(paid.cardLast4, '4242');
+  assert.ok(paid.paidAt);
+  const booking = (await customer('GET', '/api/bookings/mine')).json.find(b => b.id === paid.bookingId);
+  assert.equal(booking.status, 'Confirmed', 'paying confirms the booking');
+  assert.equal(booking.paid, true);
+
+  // the same message twice changes nothing, and a later "failed" cannot undo a paid payment
+  assert.equal((await sendToSite(good)).status, 200);
+  assert.equal((await sendToSite(gatewayMessage(p.reference, p.amount, 'failed'))).status, 200);
+  assert.equal((await customer('GET', `/api/payments/${p.reference}`)).json.status, 'Paid');
+});
+
+test('a failed payment can be tried again, and a new attempt closes the old one', async () => {
+  const id = await newBooking();
+  const first = await startPayment(id);
+  await sendToSite(gatewayMessage(first.reference, first.amount, 'failed', { reason: 'The card was declined.' }));
+  const failed = (await customer('GET', `/api/payments/${first.reference}`)).json;
+  assert.equal(failed.status, 'Failed');
+  assert.equal(failed.failureReason, 'The card was declined.');
+  assert.equal((await customer('GET', '/api/bookings/mine')).json.find(b => b.id === id).paid, false);
+
+  const second = await startPayment(id);
+  const third = await startPayment(id); // the second one was never finished
+  assert.notEqual(second.reference, third.reference);
+  assert.equal((await customer('GET', `/api/payments/${second.reference}`)).json.status, 'Cancelled');
+  assert.equal((await customer('GET', `/api/payments/${third.reference}`)).json.status, 'Created');
+  await sendToSite(gatewayMessage(third.reference, third.amount, 'cancelled'));
+  assert.equal((await customer('GET', `/api/payments/${third.reference}`)).json.status, 'Cancelled');
+});
+
+test('a paid booking cannot be paid again or cancelled by the customer', async () => {
+  const id = await newBooking();
+  const p = await startPayment(id);
+  await sendToSite(gatewayMessage(p.reference, p.amount, 'success'));
+  assert.equal((await customer('POST', '/api/payments', { booking_id: id })).status, 409);
+  const cancel = await customer('POST', `/api/bookings/${id}/cancel`);
+  assert.equal(cancel.status, 409);
+  assert.match(cancel.json.error, /staff/);
+  assert.equal((await customer('GET', '/api/bookings/mine')).json.find(b => b.id === id).status, 'Confirmed');
+});
+
+test('staff see every payment, customers do not', async () => {
+  const p = await startPayment(await newBooking());
+  const all = await admin('GET', '/api/admin/payments');
+  assert.equal(all.status, 200);
+  const row = all.json.find(x => x.reference === p.reference);
+  assert.ok(row && /^ST\d{4}-/.test(row.bookingReference) && row.customer && row.status === 'Created');
+  assert.equal((await customer('GET', '/api/admin/payments')).status, 403);
+  assert.equal((await client()('GET', '/api/admin/payments')).status, 403);
+  const bookings = await admin('GET', '/api/admin/bookings');
+  assert.ok(bookings.json.every(b => typeof b.paid === 'boolean'));
+});
+
+test('the test gateway takes only test cards and tells the site the result', async () => {
+  const bookingId = await newBooking();
+  const p = await startPayment(bookingId);
+  const page = await fetch(`${BASE}/test-gateway/${p.reference}`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /no real money is taken/);
+  assert.match(html, new RegExp(`LKR ${p.amount.toLocaleString('en-US')}`));
+  assert.match(page.headers.get('content-security-policy'), /form-action 'self'/);
+
+  const post = (fields) => fetch(`${BASE}/test-gateway/${p.reference}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ holder: 'A Person', expiry: '12/30', cvc: '123', ...fields }), redirect: 'manual',
+  });
+  const refused = await post({ card_number: '4111 1111 1111 1111' });
+  assert.equal(refused.status, 200);
+  assert.match(await refused.text(), /real card numbers are not accepted/);
+  assert.match(await (await post({ card_number: '4242 4242 4242 4242', expiry: '01/20' })).text(), /expiry date in the future/);
+  const still = await customer('GET', `/api/payments/${p.reference}`);
+  assert.equal(still.json.status, 'Created', 'a refused card changes nothing');
+  assert.ok(!still.text.includes('4111'), 'the card number is never kept');
+
+  const declined = await post({ card_number: '4000 0000 0000 0002' });
+  assert.equal(declined.status, 303);
+  assert.equal(new URL(declined.headers.get('location'), BASE).pathname, `/payment/result/${p.reference}`);
+  const failed = (await customer('GET', `/api/payments/${p.reference}`)).json;
+  assert.equal(failed.status, 'Failed');
+  assert.match(failed.failureReason, /declined/);
+  assert.match(await (await fetch(`${BASE}/test-gateway/${p.reference}`)).text(), /already been marked as failed/);
+
+  const again = await startPayment(bookingId);
+  const ok = await fetch(`${BASE}/test-gateway/${again.reference}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, redirect: 'manual',
+    body: new URLSearchParams({ holder: 'A Person', expiry: '12/30', cvc: '123', card_number: '5555 5555 5555 4444' }),
+  });
+  assert.equal(ok.status, 303);
+  const paid = (await customer('GET', `/api/payments/${again.reference}`)).json;
+  assert.deepEqual([paid.status, paid.cardBrand, paid.cardLast4], ['Paid', 'Mastercard', '4444']);
+
+  assert.equal((await fetch(`${BASE}/test-gateway/PAY0000-AAAAAA`)).status, 404);
+});
+
 test('logout ends the session', async () => {
   assert.equal((await other('POST', '/api/auth/logout')).status, 200);
   assert.equal((await other('GET', '/api/auth/me')).json.user, null);

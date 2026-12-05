@@ -85,9 +85,13 @@ function faq_error($b) {
 // ---------- bookings ----------
 if ($method === 'GET' && $path === '/api/admin/bookings') {
     require_admin();
-    $rows = $db->query('SELECT b.*, p.title AS package_title, d.name AS destination_name
+    $rows = $db->query('SELECT b.*, p.title AS package_title, d.name AS destination_name,
+            ' . PAID_SQL . '
         FROM bookings b JOIN packages p ON b.package_id = p.id JOIN destinations d ON p.destination_id = d.id
         ORDER BY b.created_at DESC, b.id DESC')->fetchAll();
+    foreach ($rows as &$row) {
+        $row['paid'] = !empty($row['paid']);
+    }
     json_response($rows);
 }
 

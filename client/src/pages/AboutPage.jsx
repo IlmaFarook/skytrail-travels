@@ -54,7 +54,7 @@ export default function AboutPage() {
 
   return (
     <>
-      <div className="page-header"><div className="container"><p className="eyebrow">{t('about.eyebrow')}</p><h1>{t('about.heading')}</h1><p>{t('about.intro')}</p></div></div>
+      <div className="page-header page-header-slim"><div className="container"><p className="eyebrow">{t('about.eyebrow')}</p><h1>{t('about.heading')}</h1><p>{t('about.intro')}</p></div></div>
 
       <section className="container">
         <div className="two-col">
@@ -95,7 +95,7 @@ export default function AboutPage() {
       {business && (
       <>
       <section className="container" id="faq">
-        <header className="section-head"><span className="section-num">•</span><div><h2 className="section-title">{t('about.faqTitle')}</h2></div></header>
+        <header className="section-head"><div><h2 className="section-title">{t('about.faqTitle')}</h2></div></header>
         {faqs === null && <p>{t('common.loading')}</p>}
         {faqs?.map(f => (
           <div className="faq-item" key={f.id}><h3>{f.question}</h3><p>{f.answer}</p></div>
@@ -103,7 +103,7 @@ export default function AboutPage() {
       </section>
 
       <section className="container">
-        <header className="section-head"><span className="section-num">•</span><div><h2 className="section-title">{t('about.contactTitle')}</h2></div></header>
+        <header className="section-head"><div><h2 className="section-title">{t('about.contactTitle')}</h2></div></header>
         {alert && <div className={`alert alert-${alert.type}`}>{alert.text}</div>}
         <form className="form-card" onSubmit={onSubmit} noValidate>
           <div className={`form-group${errors.name ? ' has-error' : ''}`}>

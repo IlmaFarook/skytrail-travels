@@ -41,6 +41,7 @@ npx playwright install # once, downloads the browsers
 npm test               # API tests
 npm run test:e2e       # browser tests (BROWSER=firefox or BROWSER=webkit for the other engines)
 npm run test:i18n      # checks that no text is typed into the React code
+npm run test:payhere   # the PayHere payment code, with made-up sandbox keys
 node --test tests/i18n-server.test.mjs   # same check for the PHP code
 ```
 
@@ -54,6 +55,34 @@ Accounts, bookings, packages, messages and settings live in one SQLite file, `db
 - **Somewhere else:** to keep the file outside a synced folder such as OneDrive, put `SKYTRAIL_DB=/full/path/skytrail.db` in a `.env` file in this folder (it is not in git).
 - **Wiping it on purpose:** `npm run db:reset -- --yes` (a backup is saved first).
 - **Check:** `npm run test:db` proves data survives restarts and backups work.
+
+## Payments
+
+After sending an enquiry a customer can pay the full amount on the confirmation page, or later from My bookings. Paying confirms the booking. Card numbers never reach this site: the customer pays on the gateway's own page and the gateway sends the result back as a signed message. The amount is always worked out on the server from the package price.
+
+Two gateways work behind the same code:
+
+- **Test gateway (the default).** A built-in stand-in for a payment page. It needs no account and takes no real money. Use these cards, any future expiry such as `12/30` and any 3 digit code:
+
+  | Card | Result |
+  |---|---|
+  | `4242 4242 4242 4242` | Visa, succeeds |
+  | `5555 5555 5555 4444` | Mastercard, succeeds |
+  | `4000 0000 0000 0002` | declined |
+  | `4000 0000 0000 9995` | not enough funds |
+
+  Other card numbers are refused and never kept.
+- **PayHere sandbox.** Put your sandbox details in `.env` and switch it on:
+
+  ```text
+  PAYMENT_PROVIDER=payhere
+  PAYHERE_MERCHANT_ID=your sandbox merchant id
+  PAYHERE_MERCHANT_SECRET=your sandbox merchant secret
+  ```
+
+  `PAYHERE_LIVE=1` uses the live PayHere address instead of the sandbox. PayHere tells the site about each payment by calling `/api/payments/notify/payhere`, so the site must be reachable from the internet (a hosted copy, or a tunnel while testing); `localhost` is not enough.
+
+Staff see every payment in the Payments tab of the admin area. A paid booking cannot be cancelled by the customer, because staff handle the refund. Run `npm run test:payhere` to check the PayHere side without an account; the signature rules there follow PayHere's documentation, so they still need one try in the sandbox with real keys.
 
 ## Exchange rates
 

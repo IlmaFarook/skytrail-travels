@@ -169,6 +169,10 @@
     "bookingConfirmation": {
       "title": "Enquiry received | SkyTrail Travels",
       "description": "Your SkyTrail booking enquiry and its reference number."
+    },
+    "paymentResult": {
+      "title": "Payment",
+      "description": "The result of your SkyTrail payment."
     }
   },
   "home": {
@@ -267,7 +271,8 @@
     "travellers": "Number of Travellers *",
     "requests": "Special Requests",
     "requestsPlaceholder": "Dietary requirements, accessibility needs, celebration occasions, etc.",
-    "submit": "Submit Enquiry"
+    "submit": "Submit Enquiry",
+    "estimatedTotal": "Estimated total"
   },
   "auth": {
     "login": {
@@ -305,7 +310,8 @@
       "price": "Price",
       "status": "Status",
       "actions": "Actions",
-      "reference": "Reference"
+      "reference": "Reference",
+      "payment": "Payment"
     },
     "empty": "You have no bookings yet.",
     "updated": "Your booking was updated.",
@@ -320,7 +326,8 @@
     "saveChanges": "Save changes",
     "cancelTitle": "Cancel this booking?",
     "cancelConfirm": "Yes, cancel booking",
-    "noChanges": "No changes possible"
+    "noChanges": "No changes possible",
+    "paidNote": "Paid. Contact us to change or cancel."
   },
   "compare": {
     "barLabel": "Packages selected for comparison",
@@ -365,6 +372,7 @@
     "tablist": "Admin sections",
     "tabs": {
       "bookings": "Bookings",
+      "payments": "Payments",
       "packages": "Packages",
       "destinations": "Destinations",
       "customers": "Customers",
@@ -384,7 +392,8 @@
         "travellers": "Travellers",
         "status": "Status",
         "update": "Update",
-        "reference": "Reference"
+        "reference": "Reference",
+        "payment": "Payment"
       },
       "none": "No booking enquiries to show.",
       "statusFor": "Status for booking {{id}}",
@@ -579,6 +588,22 @@
         "map_lat": "Map latitude",
         "map_lon": "Map longitude"
       }
+    },
+    "payments": {
+      "heading": "Payments",
+      "show": "Show",
+      "allStatuses": "All payments",
+      "none": "No payments yet.",
+      "total": "Total received: {{amount}}",
+      "headers": {
+        "reference": "Payment",
+        "booking": "Booking",
+        "customer": "Customer",
+        "amount": "Amount",
+        "method": "Paid with",
+        "status": "Status",
+        "date": "Date"
+      }
     }
   },
   "gallery": {
@@ -661,6 +686,10 @@
   "price": {
     "lkr": "LKR {{amount}}"
   },
+  "theme": {
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode"
+  },
   "currency": {
     "label": "Currency",
     "approx": "≈ {{amount}}",
@@ -707,7 +736,8 @@
       "travellers": "Travellers",
       "total": "Estimated total",
       "contact": "Contact details",
-      "status": "Status"
+      "status": "Status",
+      "payment": "Payment"
     },
     "nextTitle": "What happens next",
     "steps": {
@@ -719,5 +749,67 @@
     "browseMore": "Browse more journeys",
     "notFoundHeading": "We could not find that enquiry",
     "notFoundText": "Check the reference, or open My bookings to see all of yours."
+  },
+  "payment": {
+    "payNow": "Pay {{amount}} now",
+    "payShort": "Pay now",
+    "opening": "Opening the payment page…",
+    "boxTitle": "Pay for this booking",
+    "boxText": "Pay the full amount now to confirm your booking straight away, or leave it and our team will contact you. You can pay later from My bookings.",
+    "lkrNote": "Payments are taken in Sri Lankan rupees (LKR). Amounts in other currencies are only a guide.",
+    "testNote": "Test mode: no real money was taken. This payment was made on the built-in test gateway.",
+    "notFoundHeading": "We could not find that payment",
+    "notFoundText": "Check the link, or open My bookings to see all of your bookings.",
+    "receiptTitle": "Payment receipt",
+    "detailsTitle": "Payment details",
+    "waiting": "We are waiting for the payment gateway to confirm this payment. This page checks again by itself.",
+    "checkAgain": "Check again",
+    "print": "Print receipt",
+    "card": "{{brand}} ending {{last4}}",
+    "provider": {
+      "test": "Test gateway",
+      "payhere": "PayHere"
+    },
+    "status": {
+      "Paid": "Paid",
+      "Unpaid": "Unpaid",
+      "Created": "Waiting",
+      "Failed": "Failed",
+      "Cancelled": "Cancelled"
+    },
+    "rows": {
+      "paymentRef": "Payment reference",
+      "bookingRef": "Booking reference",
+      "package": "Package",
+      "destination": "Destination",
+      "travelDate": "Travel date",
+      "travellers": "Travellers",
+      "amount": "Amount",
+      "paidOn": "Paid on",
+      "method": "Paid with",
+      "status": "Status"
+    },
+    "result": {
+      "Paid": {
+        "eyebrow": "Payment received",
+        "heading": "Thank you, your payment is complete",
+        "intro": "Your booking is confirmed. Keep this receipt for your records."
+      },
+      "Created": {
+        "eyebrow": "Payment in progress",
+        "heading": "Confirming your payment",
+        "intro": "The payment gateway has not told us the result yet."
+      },
+      "Failed": {
+        "eyebrow": "Payment not completed",
+        "heading": "Your payment did not go through",
+        "intro": "No money was taken. You can try again, or pay later from My bookings."
+      },
+      "Cancelled": {
+        "eyebrow": "Payment cancelled",
+        "heading": "You cancelled the payment",
+        "intro": "No money was taken. Your booking is still saved, and you can pay whenever you are ready."
+      }
+    }
   }
 }
