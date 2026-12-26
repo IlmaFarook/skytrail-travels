@@ -1,5 +1,4 @@
 <?php
-// routes anyone can call without logging in
 
 // ids of the packages that share the lowest value of a field (a tie gives several)
 function lowest_ids($packages, $field) {
@@ -27,9 +26,8 @@ if ($method === 'GET' && $path === '/api/site') {
     ]);
 }
 
-// search suggestions: matches for what the visitor typed, plus the most popular destinations
 if ($method === 'GET' && $path === '/api/suggest') {
-    $text = trim(mb_substr(isset($_GET['q']) ? (string) $_GET['q'] : '', 0, 60));
+    $text = trim(query_text('q', 60));
     $matches = [];
 
     if (mb_strlen($text) >= rule('suggestMinChars')) {
@@ -99,38 +97,41 @@ if ($method === 'GET' && $path === '/api/packages') {
     $sql = 'SELECT p.*, d.name AS destination_name, d.country AS destination_country, d.image AS photo_image, d.photo_alt, d.photo_author, d.photo_license, d.photo_license_url, d.photo_source
             FROM packages p JOIN destinations d ON p.destination_id = d.id WHERE 1=1';
     $params = [];
-    if (!empty($_GET['featured'])) {
+    $currency = selected_currency($db);
+    if (query_text('featured') === '1') {
         $sql .= ' AND p.featured = 1';
     }
-    if (!empty($_GET['destination'])) {
+    if (query_text('destination') !== '') {
         $sql .= ' AND d.id = ?';
-        $params[] = $_GET['destination'];
+        $params[] = query_text('destination');
     }
-    if (!empty($_GET['category'])) {
+    if (query_text('category') !== '') {
         $sql .= ' AND p.category = ?';
-        $params[] = $_GET['category'];
+        $params[] = query_text('category');
     }
-    if (!empty($_GET['minPrice'])) {
-        $sql .= ' AND p.price >= ?';
-        $params[] = (int) $_GET['minPrice'];
+    // CAST: the database gets every value as text, and text would be compared wrongly
+    if ((int) query_text('minPrice') > 0) {
+        $sql .= ' AND ROUND(p.price * CAST(? AS REAL)) >= CAST(? AS INTEGER)';
+        $params[] = $currency['rate'];
+        $params[] = (int) query_text('minPrice');
     }
-    if (!empty($_GET['maxPrice'])) {
-        $sql .= ' AND p.price <= ?';
-        $params[] = (int) $_GET['maxPrice'];
+    if ((int) query_text('maxPrice') > 0) {
+        $sql .= ' AND ROUND(p.price * CAST(? AS REAL)) <= CAST(? AS INTEGER)';
+        $params[] = $currency['rate'];
+        $params[] = (int) query_text('maxPrice');
     }
-    if (!empty($_GET['maxDuration'])) {
+    if ((int) query_text('maxDuration') > 0) {
         $sql .= ' AND p.duration_days <= ?';
-        $params[] = (int) $_GET['maxDuration'];
+        $params[] = (int) query_text('maxDuration');
     }
-    if (!empty($_GET['q'])) {
-        $sql .= ' AND (p.title LIKE ? OR d.name LIKE ?)';
-        $params[] = '%' . $_GET['q'] . '%';
-        $params[] = '%' . $_GET['q'] . '%';
+    if (query_text('q') !== '') {
+        $sql .= " AND (p.title LIKE ? ESCAPE '\\' OR d.name LIKE ? ESCAPE '\\')";
+        $params[] = like_pattern(query_text('q'));
+        $params[] = like_pattern(query_text('q'));
     }
     $sql .= ' ORDER BY p.title';
     $stmt = $db->prepare($sql);
     $stmt->execute($params);
-    $currency = selected_currency($db);
     $rows = $stmt->fetchAll();
     foreach ($rows as &$row) {
         add_package_prices($row, $currency);
@@ -153,10 +154,9 @@ if ($method === 'GET' && preg_match('#^/api/packages/([0-9]+)$#', $path, $m)) {
     json_response($row);
 }
 
-// up to compareMax packages side by side, with the best one in each row worked out here
 if ($method === 'GET' && $path === '/api/compare') {
     $ids = [];
-    foreach (explode(',', isset($_GET['ids']) ? (string) $_GET['ids'] : '') as $id) {
+    foreach (explode(',', query_text('ids')) as $id) {
         if ((int) $id > 0 && !in_array((int) $id, $ids, true)) {
             $ids[] = (int) $id;
         }
@@ -213,7 +213,6 @@ if ($method === 'GET' && $path === '/api/currencies') {
     json_response($info);
 }
 
-// remember the visitor's choice (and keep it on the account when logged in)
 if ($method === 'PUT' && $path === '/api/currency') {
     $b = body();
     $row = find_currency($db, isset($b['code']) ? $b['code'] : '');

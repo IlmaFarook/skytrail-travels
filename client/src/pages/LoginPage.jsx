@@ -29,13 +29,12 @@ export default function LoginPage() {
     if (Object.keys(errs).length) { setAlert(t('validation.fixHighlighted')); return; }
 
     try {
-      await login(email.trim(), password); // the redirect below takes over once the user is set
+      await login(email.trim(), password);
     } catch (err) {
       setAlert(err.message || t('auth.login.failed'));
     }
   };
 
-  // already signed in: there is nothing to do here
   if (user) return <Navigate to={safePath(state?.from) || homeFor(user)} replace />;
 
   return (

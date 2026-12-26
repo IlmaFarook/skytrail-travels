@@ -6,7 +6,6 @@ function backup_folder(): string
     return dirname(db_path()) . '/backups';
 }
 
-// returns the backup's file name, or null when there is nothing to copy
 function backup_database(): ?string
 {
     $source = db_path();
@@ -35,7 +34,6 @@ function backup_database(): ?string
     return basename($target);
 }
 
-// one backup a day, taken by the first request of the day
 function daily_backup(): void
 {
     if (getenv('SKYTRAIL_NO_BACKUP') || !is_file(db_path())) {

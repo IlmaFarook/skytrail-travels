@@ -50,7 +50,6 @@
     expiry.value = text;
   });
 
-  // a test card in the list fills the card fields in one click
   var holder = document.getElementById('holder');
   Array.prototype.forEach.call(document.querySelectorAll('.tc'), function (button) {
     button.addEventListener('click', function () {

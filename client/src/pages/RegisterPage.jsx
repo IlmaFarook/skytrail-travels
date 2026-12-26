@@ -60,8 +60,8 @@ export default function RegisterPage() {
           </div>
           <div className={`form-group${errors.password ? ' has-error' : ''}`}>
             <label htmlFor="password">{t('auth.register.password')}</label>
-            <input id="password" type="password" minLength={config?.passwordMinLength} value={form.password} onChange={update('password')} />
-            <div className="error-text">{t('validation.passwordStrength', { min: config?.passwordMinLength ?? '' })}</div>
+            <input id="password" type="password" minLength={config?.passwordMinLength} maxLength={config?.passwordMaxLength} value={form.password} onChange={update('password')} />
+            <div className="error-text">{t('validation.passwordStrength', { min: config?.passwordMinLength ?? '', max: config?.passwordMaxLength ?? '' })}</div>
           </div>
           <div className={`form-group${errors.confirm ? ' has-error' : ''}`}>
             <label htmlFor="confirm">{t('auth.register.confirm')}</label>

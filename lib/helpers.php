@@ -31,21 +31,18 @@ function is_valid_phone($phone) {
     return preg_match('#' . rule('phonePattern') . '#', preg_replace('/[\s().-]/', '', $phone)) === 1;
 }
 
-// letters (any language), spaces, dots, apostrophes and hyphens only
 function is_valid_name($name) {
     return text_ok($name, rule('nameMin'), rule('nameMax'))
         && preg_match('#' . rule('namePattern') . '#u', trim($name)) === 1;
 }
 
-// long enough, with a letter and a number
 function is_strong_password($password) {
-    if (strlen($password) < rule('passwordMinLength') || strlen($password) > 72) {
+    if (strlen($password) < rule('passwordMinLength') || strlen($password) > rule('passwordMaxLength')) {
         return false;
     }
     return preg_match('/[A-Za-z]/', $password) && preg_match('/[0-9]/', $password);
 }
 
-// true if $value is a string whose trimmed length is between $min and $max
 function text_ok($value, $min, $max) {
     if (!is_string($value)) {
         return false;
@@ -54,18 +51,37 @@ function text_ok($value, $min, $max) {
     return $len >= $min && $len <= $max;
 }
 
-function require_auth() {
+// The logged-in user, or null. The account is read again on every request, so a customer
+// that staff switched off, or whose role changed, is not served from an old session.
+function current_user() {
     if (empty($_SESSION['user'])) {
-        json_response(['error' => t('auth.login_required')], 401);
+        return null;
     }
+    $stmt = get_db()->prepare('SELECT role, is_active FROM users WHERE id = ?');
+    $stmt->execute([$_SESSION['user']['id']]);
+    $row = $stmt->fetch();
+    if (!$row || !$row['is_active']) {
+        unset($_SESSION['user']);
+        return null;
+    }
+    $_SESSION['user']['role'] = $row['role'];
     return $_SESSION['user'];
 }
 
+function require_auth() {
+    $user = current_user();
+    if (!$user) {
+        json_response(['error' => t('auth.login_required')], 401);
+    }
+    return $user;
+}
+
 function require_admin() {
-    if (empty($_SESSION['user']) || $_SESSION['user']['role'] !== 'admin') {
+    $user = current_user();
+    if (!$user || $user['role'] !== 'admin') {
         json_response(['error' => t('auth.admin_required')], 403);
     }
-    return $_SESSION['user'];
+    return $user;
 }
 
 function security_headers() {
@@ -82,13 +98,17 @@ function csp_header() {
         . "base-uri 'self'; form-action " . payment_form_targets() . "; frame-ancestors 'none'");
 }
 
+// A value from the address (?key=value) as plain text. Things like ?key[]=x give ''.
+function query_text($key, $max = 100) {
+    $value = isset($_GET[$key]) ? $_GET[$key] : '';
+    return is_string($value) ? mb_substr($value, 0, $max) : '';
+}
+
 // Escapes % and _ so a visitor's text is matched literally in a LIKE (use with ESCAPE '\\').
 function like_pattern($text) {
     return '%' . addcslashes($text, '%_\\') . '%';
 }
 
-// Turns the photo columns of a destination (or of the destination joined to a
-// package) into one "photo" object, or null when it has no photo.
 function attach_photo(&$row, $image_key = 'photo_image') {
     $photo = null;
     if (!empty($row[$image_key])) {

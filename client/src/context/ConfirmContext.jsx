@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 const ConfirmContext = createContext(null);
 
-// One confirmation dialog for the whole site, instead of the browser's own pop-up.
-// Use it like this: if (!(await confirm({ title, message, confirmLabel }))) return;
+// One confirmation dialog for the whole site. Use: if (!(await confirm({ title, message, confirmLabel }))) return;
 export function ConfirmProvider({ children }) {
   const { t } = useTranslation();
   const [options, setOptions] = useState(null);
@@ -16,16 +15,17 @@ export function ConfirmProvider({ children }) {
     setOptions(next);
   }), []);
 
-  // showModal() gives a dark backdrop, keeps keyboard focus inside and closes on Escape
   useEffect(() => {
     if (options) dialogRef.current?.showModal();
   }, [options]);
 
   const finish = (result) => {
-    dialogRef.current?.close();
+    const dialog = dialogRef.current;
     answer.current?.(result);
     answer.current = null;
-    setOptions(null);
+    if (!dialog) { setOptions(null); return; }
+    dialog.classList.add('closing');
+    setTimeout(() => { dialog.close(); setOptions(null); }, 180);
   };
 
   return (

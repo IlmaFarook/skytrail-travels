@@ -10,7 +10,7 @@ async function request(path, options = {}) {
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const data = isJson ? await res.json() : null;
   if (res.status === 401 && !path.startsWith('/auth/')) {
-    window.dispatchEvent(new Event('session-expired')); // the login ran out, send them to the login page
+    window.dispatchEvent(new Event('session-expired'));
   }
   if (!res.ok) {
     const error = new Error(data?.error || t('errors.requestFailed', { status: res.status }));
@@ -83,7 +83,6 @@ export const api = {
   adminSite: () => request('/admin/site'),
   adminSaveSite: (data) => request('/admin/site', { method: 'PUT', body: JSON.stringify(data) }),
 
-  // packages, destinations, testimonials, blog and faqs all work the same way
   adminCreate: (resource, data) =>
     request(`/admin/${resource}`, { method: 'POST', body: JSON.stringify(data) }),
   adminUpdate: (resource, id, data) =>

@@ -1,8 +1,6 @@
 <?php
 // The built-in test gateway: a stand-in for a real payment page, so the whole payment flow
-// can be tried without an account or real money. It only accepts the test cards listed on
-// the page, and it never keeps a card number. Its result reaches the site as a signed
-// message, handled by the same code a real gateway's message goes through.
+// can be tried without an account or real money. It never keeps a card number.
 
 if (strpos($path, '/test-gateway/') !== 0) {
     return;
@@ -10,7 +8,6 @@ if (strpos($path, '/test-gateway/') !== 0) {
 
 function gateway_card($number)
 {
-    // test card => [outcome, brand, reason]
     $cards = [
         '4242424242424242' => ['success', 'Visa', null],
         '5555555555554444' => ['success', 'Mastercard', null],
@@ -42,6 +39,7 @@ function gateway_page($title, $body)
         . '.tc{display:flex;width:100%;justify-content:space-between;gap:.75rem;align-items:center;padding:.4rem .6rem;margin-bottom:.3rem;background:#fff;color:inherit;border:1px solid #d0dae7;border-radius:.35rem;font:inherit;font-size:.85rem;cursor:pointer;text-align:left}'
         . '.tc:hover,.tc:focus-visible{border-color:#0f4c98;background:#eef4fc}.tc code{font-family:ui-monospace,monospace;white-space:nowrap}.tc span{color:#556275;text-align:right}'
         . '.hint{font-size:.8rem;color:#556275;margin:.5rem 0 0}'
+        . '.charged{margin:-.4rem 0 1rem;font-size:.9rem;color:#556275}'
         . 'label{display:block;font-weight:600;font-size:.9rem;margin:.75rem 0 .25rem}label:first-of-type{margin-top:0}'
         . 'input{width:100%;box-sizing:border-box;padding:.6rem .7rem;font:inherit;border:1px solid #8795a8;border-radius:.4rem}input:focus{outline:2px solid #0f4c98;outline-offset:1px;border-color:#0f4c98}'
         . '.row{display:flex;gap:.75rem}.row label{margin-top:.75rem}.row>div{flex:1}'
@@ -56,7 +54,7 @@ function gateway_page($title, $body)
 
 if (payment_provider() !== 'test') {
     http_response_code(404);
-    gateway_page(t('meta.not_found.title'), '<div class="card"><p>' . htmlspecialchars(t('error.not_found')) . '</p></div>');
+    notice_not_found();
 }
 
 if ($path === '/test-gateway/form.js') {
@@ -74,17 +72,14 @@ $stmt->execute([$reference, 'test']);
 $payment = $stmt->fetch();
 if (!$payment) {
     http_response_code(404);
-    gateway_page(t('meta.not_found.title'), '<div class="card"><p>' . htmlspecialchars(t('payment.not_found')) . '</p></div>');
+    notice_page('404', t('payment.not_found'), t('notice.not_found_text'), [['/my-bookings', t('notice.go_bookings')], ['/', t('notice.go_home')]]);
 }
 $back = '/payment/result/' . $payment['reference'];
 
 if ($payment['status'] !== 'Created') {
-    gateway_page(t('gateway.title'), '<div class="banner">' . htmlspecialchars(t('gateway.title')) . '</div><div class="card"><p>'
-        . htmlspecialchars(t('gateway.closed', ['status' => strtolower($payment['status'])])) . '</p><p><a href="' . $back . '">'
-        . htmlspecialchars(t('gateway.back')) . '</a></p></div>');
+    notice_page('✓', t('gateway.closed_title'), t('gateway.closed', ['status' => strtolower($payment['status'])]), [[$back, t('gateway.see_result')], ['/my-bookings', t('notice.go_bookings')]]);
 }
 
-// the result goes to the site as a signed message, like a real gateway's would
 function gateway_finish($db, $payment, $status, $brand, $last4, $reason, $back)
 {
     handle_notification($db, 'test', signed_test_message($db, [
@@ -126,6 +121,7 @@ if ($method === 'POST') {
 }
 
 $amount = t('price.lkr', ['amount' => number_format($payment['amount'])]);
+$shown = converted_text((int) $payment['amount'], selected_currency($db));
 $h = 'htmlspecialchars';
 $cards = '';
 foreach (['4242 4242 4242 4242' => 'gateway.cards.success_visa', '5555 5555 5555 4444' => 'gateway.cards.success_master',
@@ -134,7 +130,8 @@ foreach (['4242 4242 4242 4242' => 'gateway.cards.success_visa', '5555 5555 5555
 }
 gateway_page(t('gateway.title'),
     '<div class="banner"><span>' . $h(t('gateway.title')) . '</span><span class="pill">' . $h(t('gateway.banner')) . '</span></div><div class="card"><div class="cols"><div class="side">'
-    . '<p class="small-label">' . $h(t('gateway.amount')) . '</p><p class="total">' . $h($amount) . '</p>'
+    . '<p class="small-label">' . $h(t('gateway.amount')) . '</p><p class="total">' . $h($shown !== '' ? $shown : $amount) . '</p>'
+    . ($shown !== '' ? '<p class="charged">' . $h(t('gateway.charged', ['amount' => $amount])) . '</p>' : '')
     . '<dl><dt>' . $h(t('gateway.pay_to')) . '</dt><dd>' . $h(t('brand')) . '</dd>'
     . '<dt>' . $h(t('gateway.for')) . '</dt><dd>' . $h($payment['package_title']) . '</dd>'
     . '<dt>' . $h(t('gateway.reference')) . '</dt><dd>' . $h($payment['reference']) . '</dd></dl>'
@@ -146,6 +143,6 @@ gateway_page(t('gateway.title'),
     . '<label for="card_number">' . $h(t('gateway.card_number')) . '</label><input id="card_number" name="card_number" inputmode="numeric" autocomplete="off" maxlength="19" placeholder="4242 4242 4242 4242">'
     . '<div class="row"><div><label for="expiry">' . $h(t('gateway.expiry')) . '</label><input id="expiry" name="expiry" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY"></div>'
     . '<div><label for="cvc">' . $h(t('gateway.cvc')) . '</label><input id="cvc" name="cvc" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="123"></div></div>'
-    . '<button class="pay" type="submit" name="pay">' . $h(t('gateway.pay', ['amount' => $amount])) . '</button>'
+    . '<button class="pay" type="submit" name="pay">' . $h(t('gateway.pay', ['amount' => $shown !== '' ? $shown : $amount])) . '</button>'
     . '<button class="cancel" type="submit" name="cancel" value="1" formnovalidate>' . $h(t('gateway.cancel')) . '</button>'
     . '</form><p class="hint">' . $h(t('gateway.banner_detail')) . '</p></div></div></div>');

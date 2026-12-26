@@ -37,7 +37,6 @@ export default function AdminPage() {
 
   if (!user) return <LoginRedirect />;
 
-  // signed in, but as a customer
   if (!isAdmin) {
     return (
       <>

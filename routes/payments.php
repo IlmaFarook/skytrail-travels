@@ -1,7 +1,5 @@
 <?php
-// payment routes: start a payment, read it back, and receive the gateway's messages
 
-// The customer asks to pay for one of their own bookings. The amount is worked out here.
 if ($method === 'POST' && $path === '/api/payments') {
     $user = require_auth();
     $b = body();
@@ -26,7 +24,6 @@ if ($method === 'POST' && $path === '/api/payments') {
     json_response(['reference' => $payment['reference'], 'amount' => $payment['amount'], 'checkout' => $checkout], 201);
 }
 
-// One of your own payments with its booking, for the result page and the receipt.
 if ($method === 'GET' && preg_match('#^/api/payments/(' . rule('paymentRefPrefix') . '[0-9]{4}-[A-Z0-9]{6})$#', $path, $m)) {
     $user = require_auth();
     $stmt = $db->prepare('SELECT pa.*, b.reference AS booking_reference, b.full_name, b.email, b.travel_date, b.travellers,
@@ -39,7 +36,7 @@ if ($method === 'GET' && preg_match('#^/api/payments/(' . rule('paymentRefPrefix
     if (!$row) {
         json_response(['error' => t('payment.not_found')], 404);
     }
-    json_response(payment_view($row) + [
+    json_response(payment_view($row, selected_currency($db)) + [
         'bookingId' => (int) $row['booking_id'],
         'bookingReference' => $row['booking_reference'],
         'customer' => $row['full_name'],
@@ -61,7 +58,6 @@ if ($method === 'POST' && preg_match('#^/api/payments/notify/(test|payhere)$#', 
     exit;
 }
 
-// all payments, newest first (staff only)
 if ($method === 'GET' && $path === '/api/admin/payments') {
     require_admin();
     $rows = $db->query('SELECT pa.*, b.reference AS booking_reference, b.full_name, b.email

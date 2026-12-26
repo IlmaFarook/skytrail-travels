@@ -4,12 +4,13 @@ import { Trans, useTranslation } from 'react-i18next';
 import { api } from '../api';
 import PackageCard from '../components/PackageCard';
 import SearchBox from '../components/SearchBox';
-import DestinationImage from '../components/DestinationImage';
+import HeroSlider from '../components/HeroSlider';
 import { useSite } from '../context/SiteContext';
 import { useCurrency } from '../context/CurrencyContext';
 import usePageMeta from '../hooks/usePageMeta';
 
 const reasonIds = ['expertise', 'pricing', 'support'];
+const heroImages = ['ella', 'mirissa', 'sigiriya', 'galle', 'nuwaraeliya'];
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -25,18 +26,18 @@ export default function HomePage() {
     api.getTestimonials().then(setTestimonials).catch(() => setTestimonials([]));
   }, []);
 
-  // the staff choose which packages are featured, the API sends them already converted
   useEffect(() => {
-    api.getPackages({ featured: 1 }).then(setPackages).catch(() => setPackages([]));
+    let current = true;
+    api.getPackages({ featured: 1 }).then(list => current && setPackages(list)).catch(() => current && setPackages([]));
+    return () => { current = false; };
   }, [currency]);
 
-  const heroDestination = (image) => destinations.find(d => d.photo && d.photo.image === image);
-  const ella = heroDestination('ella');
-  const mirissa = heroDestination('mirissa');
+  const slides = heroImages.map(image => destinations.find(d => d.photo && d.photo.image === image)).filter(Boolean);
 
   return (
     <>
       <section className="hero">
+        <HeroSlider slides={slides} />
         <div className="container hero-grid">
           <div className="hero-copy">
             <p className="eyebrow">{t('home.eyebrow')}</p>
@@ -49,26 +50,17 @@ export default function HomePage() {
               <div><dt>{t('home.stats.journeys')}</dt><dd><Link to="/destinations">{stats ? stats.packages : t('common.loadingShort')}</Link></dd></div>
             </dl>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="arch">
-              <DestinationImage photo={ella?.photo} place={ella ? ella.name : ''} decorative eager sizes="(max-width: 900px) 100vw, 520px" />
-            </div>
-            <div className="arch arch-small">
-              <DestinationImage photo={mirissa?.photo} place={mirissa ? mirissa.name : ''} decorative sizes="(max-width: 900px) 60vw, 280px" />
-            </div>
-            <svg className="stamp" viewBox="0 0 120 120">
-              <defs><path id="stamp-circle" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
-              <text><textPath href="#stamp-circle">{t('home.stamp')}</textPath></text>
-              <circle cx="60" cy="60" r="20" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M52 62 C56 50 66 50 68 60" fill="none" stroke="var(--terracotta)" strokeWidth="2" strokeDasharray="1.5 4" strokeLinecap="round" />
-            </svg>
-          </div>
+          <svg className="stamp" viewBox="0 0 120 120" aria-hidden="true">
+            <defs><path id="stamp-circle" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" /></defs>
+            <text><textPath href="#stamp-circle">{t('home.stamp')}</textPath></text>
+            <circle cx="60" cy="60" r="20" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M52 62 C56 50 66 50 68 60" fill="none" stroke="var(--terracotta)" strokeWidth="2" strokeDasharray="1.5 4" strokeLinecap="round" />
+          </svg>
         </div>
       </section>
 
       <section className="container section">
         <header className="section-head">
-          <span className="section-num">01</span>
           <div>
             <h2 className="section-title"><Link to="/destinations">{t('home.featured.title')}</Link></h2>
             <p className="section-sub">{t('home.featured.subtitle')}</p>
@@ -84,7 +76,6 @@ export default function HomePage() {
 
       <section className="container section">
         <header className="section-head">
-          <span className="section-num">02</span>
           <div>
             <h2 className="section-title">{t('home.why.title')}</h2>
           </div>
@@ -102,7 +93,6 @@ export default function HomePage() {
 
       <section className="container section">
         <header className="section-head">
-          <span className="section-num">03</span>
           <div>
             <h2 className="section-title">{t('home.notes.title')}</h2>
           </div>

@@ -6,8 +6,9 @@ import { useAuth } from '../context/AuthContext';
 import PayButton from '../components/PayButton';
 import usePageMeta from '../hooks/usePageMeta';
 import { LoginRedirect } from '../lib/access';
+import NoticePage from '../components/NoticePage';
 
-const POLLS = 8; // a gateway can take a few seconds to confirm, so ask again for a short while
+const POLLS = 8; // the gateway can take a few seconds to confirm
 
 export default function PaymentResultPage() {
   const { t, i18n } = useTranslation();
@@ -35,11 +36,10 @@ export default function PaymentResultPage() {
   if (!user) return <LoginRedirect />;
   if (missing) {
     return (
-      <section className="container section-top">
-        <h1>{t('payment.notFoundHeading')}</h1>
-        <p>{t('payment.notFoundText')}</p>
-        <Link to="/my-bookings" className="btn btn-primary">{t('confirmation.viewBookings')}</Link>
-      </section>
+      <NoticePage
+        eyebrow={t('notFound.eyebrow')} heading={t('payment.notFoundHeading')} text={t('payment.notFoundText')}
+        actions={[{ to: '/my-bookings', label: t('confirmation.viewBookings') }, { to: '/', label: t('notFound.home') }]}
+      />
     );
   }
   if (!payment) return <p className="container">{t('common.loading')}</p>;
@@ -55,7 +55,7 @@ export default function PaymentResultPage() {
     ['destination', payment.destination],
     ['travelDate', travel],
     ['travellers', payment.travellers],
-    ['amount', formatCurrency(payment.amount)],
+    ['amount', payment.amountShown ? `${formatCurrency(payment.amount)} (${payment.amountShown})` : formatCurrency(payment.amount)],
     ...(paid ? [
       ['paidOn', when(payment.paidAt)],
       ['method', payment.cardLast4 ? t('payment.card', { brand: payment.cardBrand, last4: payment.cardLast4 }) : t(`payment.provider.${payment.provider}`)],
@@ -96,7 +96,7 @@ export default function PaymentResultPage() {
           <div className="confirm-actions no-print">
             {paid && <button type="button" className="btn btn-primary" onClick={() => window.print()}>{t('payment.print')}</button>}
             {(payment.status === 'Failed' || payment.status === 'Cancelled') && (
-              <PayButton bookingId={payment.bookingId} amount={payment.amount} />
+              <PayButton bookingId={payment.bookingId} amount={payment.amount} shown={payment.amountShown || null} />
             )}
             {waiting && polls >= POLLS && (
               <button type="button" className="btn btn-primary" onClick={() => { setPolls(0); load(); }}>{t('payment.checkAgain')}</button>

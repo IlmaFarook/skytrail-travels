@@ -5,7 +5,6 @@ import { useRules } from '../context/SiteContext';
 
 const flag = (code) => String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0)));
 
-// Country picker plus a number box. It keeps the number in international form (+94771234567).
 export default function PhoneInput({ id, value, onChange, invalid }) {
   const { t, i18n } = useTranslation();
   const { config } = useRules();
@@ -43,7 +42,6 @@ export default function PhoneInput({ id, value, onChange, invalid }) {
 
   const onText = (e) => {
     const raw = e.target.value;
-    // a number typed or pasted with + and a country code picks the country by itself
     if (raw.trim().startsWith('+')) {
       const typed = new AsYouType();
       const text = typed.input(raw);

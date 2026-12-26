@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import { useSite } from '../../context/SiteContext';
 import { formatPhone } from '../../lib/phone';
+import MenuSelect from '../MenuSelect';
 
 export default function BookingsTab({ onChange }) {
   const { t } = useTranslation();
@@ -11,6 +12,7 @@ export default function BookingsTab({ onChange }) {
   const [bookings, setBookings] = useState(null);
   const [filter, setFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [error, setError] = useState('');
 
   const load = () => api.adminBookings().then(setBookings).catch(() => setBookings([]));
 
@@ -19,9 +21,14 @@ export default function BookingsTab({ onChange }) {
   }, []);
 
   const changeStatus = async (id, status) => {
-    await api.adminUpdateBooking(id, status);
-    await load();
-    onChange();
+    setError('');
+    try {
+      await api.adminUpdateBooking(id, status);
+      await load();
+      onChange();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const term = search.trim().toLowerCase();
@@ -32,14 +39,13 @@ export default function BookingsTab({ onChange }) {
 
   return (
     <div className="manage">
+      {error && <div className="alert alert-error alert-wide" role="alert">{error}</div>}
       <div className="manage-head">
         <h2>{t('admin.bookings.heading')}</h2>
         <div className="field-inline">
           <label htmlFor="status-filter">{t('admin.bookings.show')}</label>
-          <select id="status-filter" value={filter} onChange={e => setFilter(e.target.value)}>
-            <option value="">{t('admin.bookings.allStatuses')}</option>
-            {statuses.map(s => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
-          </select>
+          <MenuSelect id="status-filter" className="menu-field" value={filter} onChange={setFilter}
+            options={[{ value: '', label: t('admin.bookings.allStatuses') }, ...statuses.map(s => ({ value: s, label: t(`status.${s}`) }))]} />
         </div>
         <div className="field-inline">
           <label htmlFor="booking-search">{t('admin.bookings.search')}</label>
@@ -74,9 +80,9 @@ export default function BookingsTab({ onChange }) {
                 <td><span className={`status-pill status-${b.status}`}>{t(`status.${b.status}`)}</span></td>
                 <td><span className={`status-pill status-pay-${b.paid ? 'Paid' : 'Unpaid'}`}>{t(`payment.status.${b.paid ? 'Paid' : 'Unpaid'}`)}</span></td>
                 <td>
-                  <select aria-label={t('admin.bookings.statusFor', { id: b.id })} value={b.status} onChange={e => changeStatus(b.id, e.target.value)}>
-                    {statuses.map(s => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
-                  </select>
+                  <MenuSelect className="menu-field" label={t('admin.bookings.statusFor', { id: b.id })} buttonLabel={`${t('admin.bookings.statusFor', { id: b.id })}: ${t(`status.${b.status}`)}`}
+                    value={b.status} onChange={(status) => changeStatus(b.id, status)}
+                    options={statuses.map(s => ({ value: s, label: t(`status.${s}`) }))} />
                 </td>
               </tr>
             ))}

@@ -11,6 +11,7 @@ $rules = [
     'maxTravellers' => 20,
     'specialRequestsMax' => 500,
     'passwordMinLength' => 8,
+    'passwordMaxLength' => 72, // bcrypt only reads the first 72 bytes
     'compareMax' => 3,
     'bookingRefPrefix' => 'ST',
     'paymentRefPrefix' => 'PAY',
@@ -20,6 +21,7 @@ $rules = [
     'suggestMax' => 6,
     'popularMax' => 5,
     'emailMax' => 120,
+    'socialUrlMax' => 200,
     'nameMin' => 2,
     'nameMax' => 60,
     'nameChars' => $nameChars,
@@ -36,12 +38,10 @@ function rule($key) {
     return $rules[$key];
 }
 
-// the earliest day a customer can book a trip for (tomorrow, Colombo time)
 function min_travel_date() {
     return date('Y-m-d', strtotime('+1 day'));
 }
 
-// the latest day a trip can be booked for
 function max_travel_date() {
     return date('Y-m-d', strtotime('+' . rule('maxTravelDays') . ' days'));
 }

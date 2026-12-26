@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api';
+import { api, formatCurrency } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import CurrencyNote from '../components/CurrencyNote';
@@ -9,6 +9,7 @@ import PayButton from '../components/PayButton';
 import usePageMeta from '../hooks/usePageMeta';
 import { LoginRedirect } from '../lib/access';
 import { formatPhone } from '../lib/phone';
+import NoticePage from '../components/NoticePage';
 
 export default function BookingConfirmationPage() {
   const { t, i18n } = useTranslation();
@@ -22,7 +23,9 @@ export default function BookingConfirmationPage() {
 
   useEffect(() => {
     if (!user) return;
-    api.bookingByReference(reference).then(setBooking).catch(() => setMissing(true));
+    let current = true;
+    api.bookingByReference(reference).then(data => current && setBooking(data)).catch(() => current && setMissing(true));
+    return () => { current = false; };
   }, [user, reference, currency]);
 
   if (loading) return <p className="container">{t('common.loading')}</p>;
@@ -30,11 +33,10 @@ export default function BookingConfirmationPage() {
 
   if (missing) {
     return (
-      <section className="container section-top">
-        <h1>{t('confirmation.notFoundHeading')}</h1>
-        <p>{t('confirmation.notFoundText')}</p>
-        <Link to="/my-bookings" className="btn btn-primary">{t('confirmation.viewBookings')}</Link>
-      </section>
+      <NoticePage
+        eyebrow={t('notFound.eyebrow')} heading={t('confirmation.notFoundHeading')} text={t('confirmation.notFoundText')}
+        actions={[{ to: '/my-bookings', label: t('confirmation.viewBookings') }, { to: '/', label: t('notFound.home') }]}
+      />
     );
   }
   if (!booking) return <p className="container">{t('common.loading')}</p>;
@@ -90,9 +92,12 @@ export default function BookingConfirmationPage() {
                 <p>{t('payment.boxText')}</p>
               </div>
               <div className="pay-box-action">
-                <PayButton bookingId={booking.id} amount={booking.total_price} />
+                <PayButton bookingId={booking.id} amount={booking.total_price} shown={booking.currency === 'LKR' ? null : money(booking.total_converted, booking.currency)} />
               </div>
-              <p className="muted small pay-box-note">{t('payment.lkrNote')}</p>
+              <p className="muted small pay-box-note">
+                {booking.currency !== 'LKR' && `${t('payment.charged', { amount: formatCurrency(booking.total_price) })} `}
+                {t('payment.lkrNote')}
+              </p>
             </div>
           )}
 

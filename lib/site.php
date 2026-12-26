@@ -1,5 +1,4 @@
 <?php
-// Contact details and links, kept in the settings table so staff can edit them.
 
 $business_keys = [
     'address', 'street', 'locality', 'region', 'country_code',
@@ -40,7 +39,6 @@ function business_for_client($db) {
     ];
 }
 
-// returns an error message, or '' when the settings are fine
 function site_error($b) {
     foreach (['address' => [5, 160], 'street' => [2, 100], 'locality' => [2, 60], 'region' => [2, 60]] as $field => $limits) {
         if (!text_ok(isset($b[$field]) ? $b[$field] : '', $limits[0], $limits[1])) {
@@ -59,7 +57,7 @@ function site_error($b) {
     }
     foreach (['facebook', 'instagram'] as $network) {
         $url = isset($b[$network]) && is_string($b[$network]) ? trim($b[$network]) : '';
-        if (!preg_match('#^https://[^\s]+$#', $url) || strlen($url) > 200) {
+        if (!preg_match('#^https://[^\s]+$#', $url) || strlen($url) > rule('socialUrlMax')) {
             return t('site.url');
         }
     }

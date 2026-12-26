@@ -11,7 +11,6 @@ export function nameValid(value, config) {
     && new RegExp(config.namePattern, 'u').test(name);
 }
 
-// drops characters a name cannot have while the visitor types, like most production forms
 export function cleanName(value, config) {
   if (!config) return value;
   return value
@@ -32,7 +31,6 @@ export function fromIsoDate(text) {
   return new Date(y, m - 1, d);
 }
 
-// attributes that make browsers and phones offer the right keyboard and autofill
 export const emailAttrs = {
   type: 'email', inputMode: 'email', autoComplete: 'email', autoCapitalize: 'none', spellCheck: false,
 };

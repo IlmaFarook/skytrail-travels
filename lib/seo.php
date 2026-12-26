@@ -1,5 +1,4 @@
 <?php
-// Page titles, descriptions and structured data, set on the server.
 
 function site_url() {
     $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
@@ -17,7 +16,6 @@ function cut($text, $max) {
     return rtrim(mb_substr($text, 0, $max - 1)) . '…';
 }
 
-// returns null if the route doesn't exist
 function get_page_meta($path, $db) {
     // route => [language key, noindex]
     $pages = [

@@ -1,5 +1,4 @@
 <?php
-// Saves a copy of the live database next to it in a backups folder and keeps the newest ten.
 require __DIR__ . '/../db.php';
 require __DIR__ . '/../lib/backup.php';
 

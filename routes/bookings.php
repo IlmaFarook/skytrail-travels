@@ -1,5 +1,4 @@
 <?php
-// customer booking routes (all need a login)
 
 function valid_future_date($date) {
     if (!is_string($date)) {
@@ -12,7 +11,6 @@ function valid_future_date($date) {
     return $date >= min_travel_date() && $date <= max_travel_date();
 }
 
-// the total price of a booking row, in the visitor's currency
 function add_booking_prices(&$row, $currency) {
     $row['paid'] = !empty($row['paid']);
     $row['currency'] = $currency['code'];
@@ -20,7 +18,6 @@ function add_booking_prices(&$row, $currency) {
     $row['total_converted'] = convert_lkr($row['total_price'], $currency);
 }
 
-// returns an error message, or '' if the booking details are fine
 function booking_error($b, $check_name = true) {
     $name = isset($b['full_name']) ? $b['full_name'] : '';
     $email = isset($b['email']) ? $b['email'] : '';
@@ -96,7 +93,6 @@ if ($method === 'GET' && $path === '/api/bookings/mine') {
     json_response($rows);
 }
 
-// one of your own bookings by its reference (used by the confirmation page)
 if ($method === 'GET' && preg_match('#^/api/bookings/reference/([A-Za-z0-9-]{6,20})$#', $path, $m)) {
     $user = require_auth();
     $stmt = $db->prepare('SELECT b.*, p.title AS package_title, p.price, ' . PAID_SQL . ', d.name AS destination_name, d.country AS destination_country
@@ -111,7 +107,6 @@ if ($method === 'GET' && preg_match('#^/api/bookings/reference/([A-Za-z0-9-]{6,2
     json_response($row);
 }
 
-// edit one of your own bookings (only while it is still Pending)
 if ($method === 'PATCH' && preg_match('#^/api/bookings/([0-9]+)$#', $path, $m)) {
     $user = require_auth();
     $stmt = $db->prepare('SELECT * FROM bookings WHERE id = ? AND user_id = ?');

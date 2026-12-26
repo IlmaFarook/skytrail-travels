@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, formatCurrency } from '../../api';
+import MenuSelect from '../MenuSelect';
 
 export default function PaymentsTab() {
   const { t, i18n } = useTranslation();
@@ -21,10 +22,8 @@ export default function PaymentsTab() {
         <h2>{t('admin.payments.heading')}</h2>
         <div className="field-inline">
           <label htmlFor="payment-filter">{t('admin.payments.show')}</label>
-          <select id="payment-filter" value={filter} onChange={e => setFilter(e.target.value)}>
-            <option value="">{t('admin.payments.allStatuses')}</option>
-            {['Paid', 'Created', 'Failed', 'Cancelled'].map(s => <option key={s} value={s}>{t(`payment.status.${s}`)}</option>)}
-          </select>
+          <MenuSelect id="payment-filter" className="menu-field" value={filter} onChange={setFilter}
+            options={[{ value: '', label: t('admin.payments.allStatuses') }, ...['Paid', 'Created', 'Failed', 'Cancelled'].map(s => ({ value: s, label: t(`payment.status.${s}`) }))]} />
         </div>
       </div>
       <p className="muted">{t('admin.payments.total', { amount: formatCurrency(paidTotal) })}</p>

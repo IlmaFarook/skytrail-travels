@@ -9,7 +9,6 @@ import NameInput from '../components/NameInput';
 import { emailAttrs } from '../lib/forms';
 
 
-// a small window around the business position
 function mapUrl({ lat, lon }) {
   const d = 0.013;
   const bbox = [lon - d, lat - d, lon + d, lat + d].join('%2C');

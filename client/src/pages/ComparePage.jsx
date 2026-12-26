@@ -15,11 +15,12 @@ export default function ComparePage() {
   const { money, currency } = useCurrency();
   const [result, setResult] = useState(null);
 
-  // one call: the API sends the packages, their converted prices and which one is best in each row
   const ids = items.map(i => i.id).join(',');
   useEffect(() => {
     if (!ids) { setResult({ packages: [], best: null }); return; }
-    api.compare(ids.split(',')).then(setResult).catch(() => setResult({ packages: [], best: null }));
+    let current = true;
+    api.compare(ids.split(',')).then(data => current && setResult(data)).catch(() => current && setResult({ packages: [], best: null }));
+    return () => { current = false; };
   }, [ids, currency]);
 
   const list = result ? result.packages : [];

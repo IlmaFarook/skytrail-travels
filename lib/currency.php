@@ -35,7 +35,6 @@ function fetch_live_rates() {
     ];
 }
 
-// returns true if new rates were saved
 function refresh_rates($db) {
     $live = fetch_live_rates();
     if (!$live) {
@@ -103,7 +102,7 @@ function find_currency($db, $code, $only_enabled = true) {
 // ?currency=USD wins, then the visitor's saved choice, then LKR
 function selected_currency($db) {
     ensure_fresh_rates($db);
-    $code = $_GET['currency'] ?? ($_SESSION['currency'] ?? 'LKR');
+    $code = query_text('currency', 3) ?: ($_SESSION['currency'] ?? 'LKR');
     $row = find_currency($db, $code);
     return $row ? $row : find_currency($db, 'LKR', false);
 }
@@ -117,11 +116,23 @@ function sync_currency_on_login($db, $user_id, $preferred) {
     }
 }
 
+function converted_text($lkr_amount, $currency) {
+    if ($currency['code'] === 'LKR') {
+        return '';
+    }
+    $amount = convert_lkr($lkr_amount, $currency);
+    if (class_exists('NumberFormatter')) {
+        $format = new NumberFormatter($currency['locale'], NumberFormatter::CURRENCY);
+        $format->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, 0);
+        return '≈ ' . $format->formatCurrency($amount, $currency['code']);
+    }
+    return '≈ ' . $currency['code'] . ' ' . number_format($amount);
+}
+
 function convert_lkr($amount, $currency) {
     return (int) round($amount * $currency['rate']);
 }
 
-// adds the converted prices to a package row
 function add_package_prices(&$package, $currency) {
     $per_day = $package['price'] / $package['duration_days'];
     $package['currency'] = $currency['code'];

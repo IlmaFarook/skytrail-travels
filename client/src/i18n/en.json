@@ -59,6 +59,7 @@
     "pickDate": "Choose a date"
   },
   "pageError": {
+    "eyebrow": "Something went wrong",
     "heading": "This page did not load",
     "text": "Something went wrong while opening this page. Reloading usually fixes it.",
     "reload": "Reload the page"
@@ -99,7 +100,7 @@
     "email": "Please enter a valid email address.",
     "phone": "Please enter a valid phone number for the selected country.",
     "password": "Please enter your password.",
-    "passwordStrength": "Use at least {{min}} characters, including a letter and a number.",
+    "passwordStrength": "Use {{min}} to {{max}} characters, including a letter and a number.",
     "passwordMatch": "Passwords do not match.",
     "message": "Please enter a message.",
     "travelDateFuture": "Please choose a travel date from tomorrow, up to two years ahead.",
@@ -187,7 +188,16 @@
       "destinations": "Destinations",
       "journeys": "Curated journeys"
     },
-    "stamp": "KANDY · SRI LANKA · SINCE 2020 · ",
+    "slider": {
+    "label": "Featured destinations",
+    "roleDescription": "carousel",
+    "previous": "Previous destination",
+    "next": "Next destination",
+    "pause": "Pause the slideshow",
+    "play": "Play the slideshow",
+    "goTo": "Show {{name}}"
+  },
+  "stamp": "KANDY · SRI LANKA · SINCE 2020 · ",
     "featured": {
       "title": "Featured journeys",
       "subtitle": "Our most loved, hand-picked holiday experiences.",
@@ -227,8 +237,9 @@
       "allDestinations": "All destinations",
       "category": "Category",
       "allCategories": "All categories",
-      "maxPrice": "Max price (LKR)",
+      "maxPrice": "Max price ({{currency}})",
       "maxPricePlaceholder": "e.g. 100000",
+      "anyPrice": "Any price",
       "maxDuration": "Max duration (days)",
       "maxDurationPlaceholder": "e.g. 5",
       "keyword": "Keyword",
@@ -243,6 +254,7 @@
   "package": {
     "notFound": "Package not found.",
     "browseAll": "Browse all packages",
+    "notFoundText": "The link may be old, or the package may no longer be offered.",
     "loading": "Loading package…",
     "about": "About {{name}}",
     "summaryTitle": "Booking summary",
@@ -678,8 +690,8 @@
   "notFound": {
     "eyebrow": "Error 404",
     "heading": "We can't find that page",
-    "intro": "The link may be old, or the address may have a typo.",
-    "try": "Try one of these instead:",
+    "intro": "The link may be old, or the address may have a typo. Search for what you were after, or go back to somewhere safe.",
+    "try": "Or go straight to:",
     "home": "Home",
     "browse": "Browse packages"
   },
@@ -687,8 +699,10 @@
     "lkr": "LKR {{amount}}"
   },
   "theme": {
-    "toDark": "Switch to dark mode",
-    "toLight": "Switch to light mode"
+    "label": "Colour theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
   },
   "currency": {
     "label": "Currency",
@@ -756,6 +770,7 @@
     "opening": "Opening the payment page…",
     "boxTitle": "Pay for this booking",
     "boxText": "Pay the full amount now to confirm your booking straight away, or leave it and our team will contact you. You can pay later from My bookings.",
+    "charged": "You will be charged {{amount}}.",
     "lkrNote": "Payments are taken in Sri Lankan rupees (LKR). Amounts in other currencies are only a guide.",
     "testNote": "Test mode: no real money was taken. This payment was made on the built-in test gateway.",
     "notFoundHeading": "We could not find that payment",

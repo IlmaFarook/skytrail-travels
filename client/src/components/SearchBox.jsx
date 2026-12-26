@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
@@ -6,7 +6,6 @@ import { useRules } from '../context/SiteContext';
 
 const WAIT_MS = 200;
 
-// the part of the title the visitor typed is shown in bold
 function Highlight({ text, term }) {
   const at = term ? text.toLowerCase().indexOf(term.toLowerCase()) : -1;
   if (at === -1) return text;
@@ -25,6 +24,7 @@ export default function SearchBox() {
   const navigate = useNavigate();
   const listId = useId();
   const boxRef = useRef(null);
+  const panelRef = useRef(null);
   const latest = useRef(0);
   const timer = useRef(null);
 
@@ -42,7 +42,7 @@ export default function SearchBox() {
     const id = ++latest.current;
     api.suggest(text)
       .then(data => {
-        if (id !== latest.current) return; // a newer request is already on its way
+        if (id !== latest.current) return;
         setMatches(data.matches);
         setPopular(data.popular);
       })
@@ -114,6 +114,13 @@ export default function SearchBox() {
   const showPanel = open && (matches.length > 0 || popular.length > 0 || term.length > 0);
   const optionId = (i) => `${listId}-${i}`;
 
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!showPanel || !panel || !boxRef.current) return;
+    const room = window.innerHeight - boxRef.current.getBoundingClientRect().bottom - 28;
+    panel.style.maxHeight = `${Math.max(room, 176)}px`;
+  }, [showPanel, matches, popular]);
+
   return (
     <div className="search-box" ref={boxRef} onBlur={onBlur}>
       <form className="search-bar" role="search" onSubmit={onSubmit}>
@@ -137,7 +144,7 @@ export default function SearchBox() {
       </form>
 
       {showPanel && (
-        <div className="suggest-panel" onMouseDown={(e) => e.preventDefault()}>
+        <div className="suggest-panel" ref={panelRef} onMouseDown={(e) => e.preventDefault()}>
           <div className="suggest-main">
             <p className="suggest-head">{t('search.matches')}</p>
             <ul id={listId} role="listbox" aria-label={t('search.matches')}>

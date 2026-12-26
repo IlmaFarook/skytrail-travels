@@ -72,6 +72,9 @@ async function login(page, who, pass) {
   if ((await page.inputValue('#email')) !== who) await page.fill('#email', who);
   await page.click('button[type="submit"]');
   await page.waitForSelector('#nav-auth-area .logout-link');
+  // the page moves on after logging in; wait for that, or a goto made right away can be cut off (seen in WebKit)
+  await page.waitForURL(url => url.pathname !== '/login');
+  await quiet_network(page); // an admin is sent on to /admin a moment later
 }
 
 test.before(async () => { browser = await playwright[engine].launch(); });
@@ -93,7 +96,7 @@ test('destination filters work without a page reload', async () => {
   await page.goto(BASE + '/destinations');
   await page.waitForSelector('.card');
   assert.ok(await page.locator('.card').count() >= 20);
-  await page.selectOption('#f-category', 'Honeymoon');
+  await choose(page, '#f-category', 'Honeymoon');
   await page.click('button:has-text("Apply Filters")');
   await page.waitForFunction(() => document.querySelectorAll('.card').length === 2);
   assert.match(page.url(), /category=Honeymoon/);
@@ -122,29 +125,45 @@ test('real photos load on the cards and the detail page', async () => {
   await page.context().close();
 });
 
+// pick an option in one of the dropdown fields (button with the given selector)
+async function choose(page, selector, optionName) {
+  await page.click(selector);
+  await page.getByRole('option', { name: optionName, exact: true }).click();
+}
+async function chooseCurrency(page, code) {
+  await page.click('#currency');
+  await page.getByRole('option', { name: code, exact: true }).click();
+}
+async function currencyOptions(page) {
+  await page.click('#currency');
+  const codes = await page.locator('.currency-switcher [role=option]').allInnerTexts();
+  await page.keyboard.press('Escape');
+  return codes;
+}
+
 test('currency switcher converts prices and remembers the choice', async () => {
   const page = await newPage();
   await page.goto(BASE + '/destinations');
   await page.waitForSelector('.card');
-  const options = await page.locator('#currency option').allInnerTexts();
+  const options = await currencyOptions(page);
   assert.deepEqual(options, ['LKR', 'USD', 'EUR', 'GBP', 'INR']);
   assert.match(await page.locator('.price-value').first().innerText(), /^LKR /);
 
-  await page.selectOption('#currency', 'USD');
+  await chooseCurrency(page, 'USD');
   await page.waitForFunction(() => /^≈ \$/.test(document.querySelector('.price-value').innerText));
   await page.waitForSelector('.currency-note');
   assert.match(await page.locator('.currency-note').innerText(), /converted from LKR/);
 
   await page.reload();
   await page.waitForSelector('.card');
-  assert.equal(await page.locator('#currency').inputValue(), 'USD');
+  assert.equal(await page.locator('#currency').innerText(), 'USD');
   await page.waitForFunction(() => /^≈ \$/.test(document.querySelector('.price-value').innerText));
 
   await page.goto(BASE + '/packages/1');
   await page.waitForSelector('.summary-price');
   assert.match(await page.locator('.summary-price').innerText(), /^≈ \$/);
 
-  await page.selectOption('#currency', 'LKR');
+  await chooseCurrency(page, 'LKR');
   await page.waitForFunction(() => /^LKR 45,000/.test(document.querySelector('.summary-price').innerText));
   await page.context().close();
 });
@@ -210,7 +229,7 @@ test('customer can book, edit and cancel', async () => {
   const reference = (await page.locator('#booking-reference').innerText()).trim();
   assert.match(reference, /^ST\d{4}-[A-HJ-NP-Z2-9]{6}$/);
   assert.match(await page.locator('.confirm-card').innerText(), /E2E|Pending|Kandy/i);
-  await page.reload(); // the page works after a refresh too
+  await page.reload();
   await page.waitForSelector('#booking-reference');
   assert.equal((await page.locator('#booking-reference').innerText()).trim(), reference);
 
@@ -240,7 +259,6 @@ test('customer can book, edit and cancel', async () => {
 });
 
 test('admin can manage packages, customers, content and read messages', async () => {
-  // a visitor leaves a message first
   const visitor = await newPage();
   await visitor.goto(BASE + '/about');
   await visitor.fill('#c-name', 'E2E Visitor');
@@ -256,23 +274,20 @@ test('admin can manage packages, customers, content and read messages', async ()
   await page.waitForSelector('[role="tab"]');
   assert.equal(await page.locator('[role="tab"]').count(), 9);
 
-  // bookings tab shows the cancelled booking
   await page.waitForSelector('tbody tr');
-  await page.selectOption('#status-filter', 'Cancelled');
+  await choose(page, '#status-filter', 'Cancelled');
   assert.ok(await page.locator('tbody tr .status-pill').count() >= 1);
-  // every booking shows its reference, and the reference can be searched
   const adminRef = (await page.locator('tbody tr .booking-ref').first().innerText()).trim();
   assert.match(adminRef, /^ST\d{4}-/);
-  await page.selectOption('#status-filter', '');
+  await choose(page, '#status-filter', 'All statuses');
   await page.fill('#booking-search', adminRef.toLowerCase());
   assert.equal(await page.locator('tbody tr .booking-ref').count(), 1);
   await page.fill('#booking-search', '');
 
-  // add, edit and delete a package
   await page.click('[role="tab"]:has-text("Packages")');
   await page.click('button:has-text("Add package")');
   await page.fill('#Package-title', 'Browser Test Package ' + stamp);
-  await page.selectOption('#Package-destination_id', { label: 'Galle, Sri Lanka' });
+  await choose(page, '#Package-destination_id', 'Galle, Sri Lanka');
   await page.fill('#Package-category', 'Cultural');
   await page.fill('#Package-price', '23456');
   await page.fill('#Package-duration_days', '2');
@@ -294,7 +309,6 @@ test('admin can manage packages, customers, content and read messages', async ()
   await page.waitForSelector('.alert-error:has-text("has bookings")');
   expectedStatus = null;
 
-  // disable and enable the customer
   await page.click('[role="tab"]:has-text("Customers")');
   await page.waitForSelector(`tr:has-text("${email}")`);
   await page.click(`tr:has-text("${email}") button:has-text("Disable")`);
@@ -302,7 +316,6 @@ test('admin can manage packages, customers, content and read messages', async ()
   await page.click(`tr:has-text("${email}") button:has-text("Enable")`);
   await page.waitForSelector(`tr:has-text("${email}") .status-Confirmed`);
 
-  // add a FAQ, check it shows on the About page
   await page.click('[role="tab"]:has-text("Website content")');
   await page.waitForSelector('h2:has-text("Frequently asked questions")');
   const faqBlock = page.locator('.manage', { hasText: 'Frequently asked questions' });
@@ -314,7 +327,6 @@ test('admin can manage packages, customers, content and read messages', async ()
   await page.goto(BASE + '/about');
   await page.waitForSelector(`.faq-item:has-text("browser test work ${stamp}")`);
 
-  // messages tab
   await page.goto(BASE + '/admin?tab=messages');
   await page.waitForSelector(`tr:has-text("browser test ${stamp}")`);
   await page.context().close();
@@ -331,7 +343,7 @@ test('admin can switch a currency off and the public switcher follows', async ()
     const visitor = await newPage();
     await visitor.goto(BASE + '/destinations');
     await visitor.waitForSelector('.card');
-    assert.deepEqual(await visitor.locator('#currency option').allInnerTexts(), ['LKR', 'USD', 'GBP', 'INR']);
+    assert.deepEqual(await currencyOptions(visitor), ['LKR', 'USD', 'GBP', 'INR']);
     await visitor.context().close();
 
     await admin.click('tr:has(td:text-is("EUR")) button:has-text("Enable")');
@@ -387,7 +399,7 @@ test('admin can feature a package and the home page follows', async () => {
     await admin.goto(BASE + '/admin?tab=packages');
     await admin.waitForSelector(`tr:has-text("${title}")`);
     await admin.click(`tr:has-text("${title}") button:has-text("Edit")`);
-    await admin.selectOption('#Package-featured', { label: 'Yes' });
+    await choose(admin, '#Package-featured', 'Yes');
     await admin.click('form button:has-text("Save")');
     await admin.waitForSelector('.alert-success');
 
@@ -470,7 +482,7 @@ test('compare shows the best tags and follows a currency change', async () => {
   const priceCell = page.locator('.compare-table tbody tr:nth-child(3) td').first();
   assert.match(await priceCell.innerText(), /^LKR /);
 
-  await page.selectOption('#currency', 'GBP');
+  await chooseCurrency(page, 'GBP');
   await page.waitForFunction(() => document.querySelector('.compare-table tbody tr:nth-child(3) td').innerText.startsWith('≈ £'));
   assert.ok(await page.locator('.best-tag').count() >= 3);
   assert.match(await page.locator('.currency-note').innerText(), /converted from LKR/);
@@ -550,6 +562,16 @@ test('accessibility: no serious or critical axe violations', async () => {
     const serious = result.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
     console.log(`  axe ${path}: ${result.violations.length} violations, ${serious.length} serious/critical`);
     serious.forEach(v => bad.push(`${path}: ${v.id} (${v.nodes.length} nodes) ${v.help}`));
+  }
+  // the same check in the dark theme (colours are different there)
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const path of ['/', '/destinations', '/booking?package=1', '/my-bookings']) {
+    await page.goto(BASE + path);
+    await quiet_network(page);
+    await page.waitForTimeout(1400); // the hero text fades in
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+    result.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+      .forEach(v => bad.push(`dark ${path}: ${v.id} (${v.nodes.length} nodes) ${v.help}`));
   }
   await page.context().close();
 
@@ -683,7 +705,6 @@ test('login and private pages: no login form for people already in, and a way ba
   await page.waitForURL(BASE + '/my-bookings'); // back where they were going
   await page.context().close();
 
-  // a visitor who opens a private page is sent to log in, then returned to it
   const visitor = await newPage();
   await visitor.goto(BASE + '/my-bookings');
   await visitor.waitForURL(/\/login$/);
@@ -693,7 +714,6 @@ test('login and private pages: no login form for people already in, and a way ba
   await visitor.waitForURL(BASE + '/my-bookings');
   await visitor.context().close();
 
-  // staff go straight to the admin area, and never see the customer bookings page
   const staff = await newPage();
   await staff.goto(BASE + '/login');
   await staff.fill('#email', 'admin@skytrailtravels.lk');
@@ -710,7 +730,6 @@ test('login and private pages: no login form for people already in, and a way ba
   await staff.waitForURL(/\/admin$/);
   await staff.context().close();
 
-  // a customer who opens the admin area is told it is not for them, with a way home
   const customer = await newPage();
   await login(customer, email, password);
   await customer.goto(BASE + '/admin');
@@ -732,11 +751,17 @@ test('paying: a refused card, a declined card, then a paid booking with a receip
   await page.waitForURL(/\/booking\/confirmation\//);
   const bookingRef = (await page.locator('#booking-reference').innerText()).trim();
 
-  // the confirmation page offers to pay, and sends the customer to the gateway's own page
+  // the pay button follows the currency menu, and the note says what is really charged (always LKR)
+  await chooseCurrency(page, 'EUR');
+  await page.waitForFunction(() => /^Pay ≈ €/.test(document.querySelector('.pay-box-action button').innerText));
+  assert.match(await page.locator('.pay-box-note').innerText(), /You will be charged LKR [\d,]+\./);
+  await chooseCurrency(page, 'LKR');
+  await page.waitForFunction(() => /^Pay LKR /.test(document.querySelector('.pay-box-action button').innerText));
+  assert.doesNotMatch(await page.locator('.pay-box-note').innerText(), /You will be charged/);
+
   const payButton = page.getByRole('button', { name: /^Pay LKR [\d,]+ now$/ });
   await payButton.click();
   await page.waitForURL(/\/test-gateway\/PAY/);
-  // the card fields format themselves as the customer types
   await page.locator('#card_number').pressSequentially('4242abc424242424242499');
   assert.equal(await page.inputValue('#card_number'), '4242 4242 4242 4242');
   await page.locator('#expiry').pressSequentially('330');
@@ -746,7 +771,6 @@ test('paying: a refused card, a declined card, then a paid booking with a receip
   assert.equal(await page.inputValue('#expiry'), '10/'); // digits that would make a month above 12 are ignored
   await page.locator('#cvc').pressSequentially('12a3456');
   assert.equal(await page.inputValue('#cvc'), '1234');
-  // a test card in the list fills the card fields in one click
   await page.locator('.tc').nth(2).click();
   assert.equal(await page.inputValue('#card_number'), '4000 0000 0000 0002');
   assert.equal(await page.inputValue('#expiry'), '12/30');
@@ -789,7 +813,6 @@ test('paying: a refused card, a declined card, then a paid booking with a receip
   assert.equal(await row.locator('button:has-text("Cancel")').count(), 0, 'a paid booking cannot be cancelled by the customer');
   await page.context().close();
 
-  // staff see the payments
   const staff = await newPage();
   await login(staff, 'admin@skytrailtravels.lk', 'Admin@123');
   await staff.goto(BASE + '/admin?tab=payments');

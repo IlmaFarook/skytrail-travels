@@ -19,8 +19,12 @@ export function CurrencyProvider({ children }) {
   const list = info ? info.currencies : [];
 
   const choose = async (code) => {
-    const result = await api.setCurrency(code);
-    setInfo(old => (old ? { ...old, selected: result.selected } : old));
+    try {
+      const result = await api.setCurrency(code);
+      setInfo(old => (old ? { ...old, selected: result.selected } : old));
+    } catch {
+      // the choice was not saved, so the old currency stays selected
+    }
   };
 
   // amount is already in the currency named by code (the API sends it that way)

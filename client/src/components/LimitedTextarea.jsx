@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 
-// A textarea with a limit and a live count below it.
 export default function LimitedTextarea({ id, value, onChange, max, placeholder }) {
   const { t } = useTranslation();
   const used = value.length;

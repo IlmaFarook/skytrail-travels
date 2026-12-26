@@ -4,7 +4,7 @@ function seed(PDO $db): void
 {
     $destCount = (int) $db->query('SELECT COUNT(*) AS c FROM destinations')->fetch()['c'];
     if ($destCount > 0) {
-        return; // already seeded
+        return;
     }
 
     $insertDest = $db->prepare(
@@ -147,7 +147,6 @@ function seed_currencies(PDO $db): void
     }
 }
 
-// contact details and links shown across the site; staff change them in the admin area
 function seed_site_settings(PDO $db): void
 {
     $insert = $db->prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');

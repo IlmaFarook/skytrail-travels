@@ -48,11 +48,13 @@ export default function Layout() {
   const { business } = useSite();
   const { pathname, hash } = useLocation();
 
-  // A new page opens at the top; a link with a #section scrolls to that section.
+  // People who asked for less motion get a jump instead.
   useEffect(() => {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior = calm ? 'instant' : 'smooth';
     const target = hash ? document.getElementById(hash.slice(1)) : null;
-    if (target) target.scrollIntoView({ behavior: 'instant' });
-    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (target) target.scrollIntoView({ behavior });
+    else window.scrollTo({ top: 0, left: 0, behavior });
   }, [pathname, hash]);
 
   const navLinks = [

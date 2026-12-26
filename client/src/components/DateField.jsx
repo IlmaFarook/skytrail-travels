@@ -5,7 +5,7 @@ import 'react-day-picker/style.css';
 import { useTranslation } from 'react-i18next';
 import { fromIsoDate, toIsoDate } from '../lib/forms';
 
-// A button that opens a calendar. The value is a date like 2026-12-20.
+// The value is a date like 2026-12-20.
 export default function DateField({ id, value, onChange, min, max, invalid }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);

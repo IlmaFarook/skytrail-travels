@@ -36,7 +36,9 @@ export default function BookingPage() {
 
   useEffect(() => {
     if (!packageId) return;
-    api.getPackage(packageId).then(setPkg).catch(() => setPkgError(t('booking.loadError')));
+    let current = true;
+    api.getPackage(packageId).then(data => current && setPkg(data)).catch(() => current && setPkgError(t('booking.loadError')));
+    return () => { current = false; };
   }, [packageId, currency, t]);
 
   useEffect(() => {

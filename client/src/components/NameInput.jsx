@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import { useRules } from '../context/SiteContext';
 import { cleanName } from '../lib/forms';
 
-// A name field that drops characters a name cannot have. It also cleans text typed
-// before the site rules arrived, which a fast typist or a slow browser can do.
+// A name field. It also cleans text typed before the site rules arrived (a fast typist or a slow browser).
 export default function NameInput({ id, value, onChange }) {
   const { config } = useRules();
 

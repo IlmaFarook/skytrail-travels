@@ -37,7 +37,7 @@ export function useRules() {
     config,
     emailOk: (value) => !config || emailValid(value, config.emailMax),
     nameOk: (value) => !config || nameValid(value, config),
-    passwordOk: (value) => !config || (value.length >= config.passwordMinLength && /[A-Za-z]/.test(value) && /[0-9]/.test(value)),
+    passwordOk: (value) => !config || (value.length >= config.passwordMinLength && new TextEncoder().encode(value).length <= config.passwordMaxLength && /* the server counts bytes */ /[A-Za-z]/.test(value) && /[0-9]/.test(value)),
     travellersOk: (value) => !config || (Number.isInteger(value) && value >= config.minTravellers && value <= config.maxTravellers),
     dateOk: (value) => !!value && (!config || (value >= config.minTravelDate && value <= config.maxTravelDate)),
   };

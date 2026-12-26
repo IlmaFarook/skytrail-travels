@@ -20,7 +20,6 @@ export default function CurrenciesTab() {
     load();
   }, []);
 
-  // run a change, then show the new list here and on the public site
   const run = async (action, doneText) => {
     setError('');
     setMessage('');

@@ -27,7 +27,6 @@ const files = fs.readdirSync(src, { recursive: true })
   .filter(f => /\.(js|jsx)$/.test(f))
   .map(f => ({ name: f, text: fs.readFileSync(path.join(src, f), 'utf8') }));
 
-// ---- which keys do the source files use? ----
 const literalKeys = new Set();
 const dynamicKeys = []; // regexes for keys built with a template string
 for (const file of files) {
@@ -65,7 +64,6 @@ test('plural keys come in pairs', () => {
   }
 });
 
-// ---- hard-coded text in JSX ----
 const hasLetter = (s) => /\p{L}/u.test(s);
 const keywordLines = new Set(['else', 'try', 'finally', 'return', 'break', 'continue', 'default']);
 

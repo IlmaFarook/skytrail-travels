@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
+import MenuSelect from '../MenuSelect';
 
-// Table with add, edit and delete, used by most admin tabs.
-// kind picks the wording (admin.nouns.<kind>), idPrefix keeps input ids stable.
+// Table with add, edit and delete, used by most admin tabs. kind picks the wording, idPrefix keeps input ids stable.
 export default function ManageList({ title, kind, idPrefix, load, create, update, remove, columns, fields, blank }) {
   const { t } = useTranslation();
   const confirm = useConfirm();
@@ -124,10 +124,9 @@ export default function ManageList({ title, kind, idPrefix, load, create, update
                 <textarea id={`${idPrefix}-${f.name}`} value={form[f.name]} onChange={onChange(f.name)} />
               )}
               {f.type === 'select' && (
-                <select id={`${idPrefix}-${f.name}`} value={form[f.name]} onChange={onChange(f.name)}>
-                  <option value="">{t('common.choose')}</option>
-                  {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
+                <MenuSelect id={`${idPrefix}-${f.name}`} className="menu-field" value={String(form[f.name] ?? '')}
+                  onChange={(v) => onChange(f.name)({ target: { value: v } })}
+                  options={[{ value: '', label: t('common.choose') }, ...f.options.map(o => ({ value: String(o.value), label: o.label }))]} />
               )}
               {f.type !== 'textarea' && f.type !== 'select' && (
                 <input id={`${idPrefix}-${f.name}`} type={f.type || 'text'} value={form[f.name]} onChange={onChange(f.name)} min={f.min} max={f.max} />

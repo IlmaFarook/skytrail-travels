@@ -31,12 +31,15 @@ export default function MyBookingsPage() {
   const load = () => api.myBookings().then(setBookings).catch(() => setBookings([]));
 
   useEffect(() => {
-    if (user) load();
+    if (!user) return undefined;
+    let current = true;
+    api.myBookings().then(list => current && setBookings(list)).catch(() => current && setBookings([]));
+    return () => { current = false; };
   }, [user, currency]);
 
   if (loading) return <p className="container">{t('common.loading')}</p>;
   if (!user) return <LoginRedirect />;
-  if (user.role === 'admin') return <Navigate to="/admin" replace />; // admins manage everyone's bookings there
+  if (user.role === 'admin') return <Navigate to="/admin" replace />;
 
   const startEdit = (b) => {
     setAlert(null);

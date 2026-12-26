@@ -6,6 +6,7 @@ import DestinationImage from '../components/DestinationImage';
 import CurrencyNote from '../components/CurrencyNote';
 import { useCurrency } from '../context/CurrencyContext';
 import usePageMeta from '../hooks/usePageMeta';
+import NoticePage from '../components/NoticePage';
 
 export default function PackagePage() {
   const { t } = useTranslation();
@@ -25,14 +26,17 @@ export default function PackagePage() {
 
   useEffect(() => {
     setError('');
-    api.getPackage(id).then(setPkg).catch(() => setError(t('package.notFound')));
+    let current = true;
+    api.getPackage(id).then(data => current && setPkg(data)).catch(() => current && setError(t('package.notFound')));
+    return () => { current = false; };
   }, [id, currency, t]);
 
   if (error) {
     return (
-      <section className="container section-top">
-        <p>{error} <Link to="/destinations">{t('package.browseAll')}</Link>.</p>
-      </section>
+      <NoticePage
+        eyebrow={t('notFound.eyebrow')} heading={error} text={t('package.notFoundText')}
+        actions={[{ to: '/destinations', label: t('package.browseAll') }, { to: '/', label: t('notFound.home') }]}
+      />
     );
   }
   if (!pkg) {

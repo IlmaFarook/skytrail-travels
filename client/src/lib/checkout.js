@@ -1,4 +1,3 @@
-// Takes the customer to the payment gateway: opens its page, or posts the form it asks for.
 export function goToGateway({ method, url, fields }) {
   if (method === 'GET') {
     window.location.assign(url);

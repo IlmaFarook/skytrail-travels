@@ -8,7 +8,7 @@ db/*.db-wal
 db/backups/
 
 # the built site (npm run build creates it, npm start builds it if it is missing)
-public/
+/public/
 
 # system files and logs
 .DS_Store

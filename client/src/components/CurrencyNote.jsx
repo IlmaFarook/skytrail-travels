@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../context/CurrencyContext';
 
-// shown under prices when they have been converted from LKR
 export default function CurrencyNote() {
   const { t } = useTranslation();
   const { currency, updated } = useCurrency();

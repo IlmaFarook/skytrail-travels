@@ -6,8 +6,6 @@
 // Added to a bookings query (table alias b) so each row says whether it has been paid.
 const PAID_SQL = "(SELECT COUNT(*) FROM payments pa WHERE pa.booking_id = b.id AND pa.status = 'Paid') > 0 AS paid";
 
-// ---- which gateway is switched on ----------------------------------------
-
 function payhere_settings(): ?array
 {
     $id = getenv('PAYHERE_MERCHANT_ID');
@@ -58,15 +56,12 @@ function test_gateway_secret(PDO $db): string
     return $secret;
 }
 
-// ---- amounts and references -----------------------------------------------
-
 // What a booking costs, worked out here from the package price. The browser never sends an amount.
 function booking_amount(array $booking): int
 {
     return (int) $booking['price'] * (int) $booking['travellers'];
 }
 
-// A payment reference like PAY2612-K7M4QX
 function new_payment_reference(PDO $db): string
 {
     $letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -89,8 +84,6 @@ function booking_is_paid(PDO $db, int $bookingId): bool
     return (int) $stmt->fetchColumn() > 0;
 }
 
-// ---- starting a payment -----------------------------------------------------
-
 // Opens a new payment for the booking. An unfinished earlier attempt is closed first, so
 // only one payment is open at a time.
 function start_payment(PDO $db, array $booking, array $customer): array
@@ -108,7 +101,6 @@ function start_payment(PDO $db, array $booking, array $customer): array
     return [$payment, checkout_for($provider, $payment, $booking, $customer)];
 }
 
-// What the browser must do to reach the gateway: open a page (GET) or post a form to it (POST).
 function checkout_for(string $provider, array $payment, array $booking, array $customer): array
 {
     $result = '/payment/result/' . $payment['reference'];
@@ -146,8 +138,6 @@ function checkout_for(string $provider, array $payment, array $booking, array $c
     ];
 }
 
-// ---- messages from the gateway -----------------------------------------------
-
 function test_signature(string $secret, array $d): string
 {
     $parts = [$d['payment_reference'] ?? '', $d['amount'] ?? '', $d['currency'] ?? '', $d['status'] ?? '',
@@ -155,15 +145,12 @@ function test_signature(string $secret, array $d): string
     return hash_hmac('sha256', implode('|', $parts), $secret);
 }
 
-// A message the test gateway sends to the site, with its signature added.
 function signed_test_message(PDO $db, array $d): array
 {
     $d['signature'] = test_signature(test_gateway_secret($db), $d);
     return $d;
 }
 
-// Checks the signature and turns the provider's fields into one shape, or returns null
-// when the message is not genuine.
 function read_notification(PDO $db, string $provider, array $d): ?array
 {
     if ($provider === 'test') {
@@ -266,13 +253,13 @@ function handle_notification(PDO $db, string $provider, array $data): array
     return [200, 'OK'];
 }
 
-// ---- what the API shows --------------------------------------------------------
-
-function payment_view(array $p): array
+// $currency (the visitor's) is given only where the amount is shown to a customer
+function payment_view(array $p, ?array $currency = null): array
 {
     return [
         'reference' => $p['reference'],
         'amount' => (int) $p['amount'],
+        'amountShown' => $currency ? converted_text((int) $p['amount'], $currency) : '', // in the visitor's currency, '' for LKR
         'currency' => $p['currency'],
         'status' => $p['status'],
         'provider' => $p['provider'],

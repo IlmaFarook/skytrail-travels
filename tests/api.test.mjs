@@ -6,7 +6,6 @@ import { createHmac } from 'node:crypto';
 const BASE = process.env.TEST_URL || 'http://localhost:3100';
 const stamp = Date.now();
 
-// tiny client that keeps the session cookie between calls
 function client() {
   let cookie = '';
   return async function call(method, path, data) {
@@ -46,10 +45,15 @@ test('admin can log in', async () => {
   assert.equal(r.json.user.role, 'admin');
 });
 
-// ---------- accounts ----------
 test('register rejects a weak password', async () => {
   const r = await client()('POST', '/api/auth/register', { name: 'A', email: `w${stamp}@example.com`, password: '12345678' });
   assert.equal(r.status, 400);
+});
+
+test('register rejects a password longer than bcrypt can use', async () => {
+  const r = await client()('POST', '/api/auth/register', { name: 'A Person', email: `long${stamp}@example.com`, password: 'Ab1' + 'x'.repeat(70) });
+  assert.equal(r.status, 400);
+  assert.match(r.json.error, /8 to 72 characters/);
 });
 
 test('register rejects a bad email', async () => {
@@ -86,7 +90,6 @@ test('login is locked after 5 wrong attempts', async () => {
   assert.equal(good.status, 429);
 });
 
-// ---------- access control ----------
 test('booking needs a login', async () => {
   const r = await client()('POST', '/api/bookings', goodBooking());
   assert.equal(r.status, 401);
@@ -101,7 +104,6 @@ test('admin routes reject anonymous users and customers', async () => {
   assert.equal((await customer('DELETE', '/api/admin/packages/1')).status, 403);
 });
 
-// ---------- bookings ----------
 test('booking validation', async () => {
   assert.equal((await customer('POST', '/api/bookings', { ...goodBooking(), travel_date: '2020-01-01' })).status, 400);
   assert.equal((await customer('POST', '/api/bookings', { ...goodBooking(), travel_date: 'tomorrow' })).status, 400);
@@ -149,7 +151,6 @@ test('customer can cancel, and only once', async () => {
   assert.equal((await customer('PATCH', `/api/bookings/${bookingId}`, { phone: '+94112345678', travel_date: futureDate(), travellers: 1 })).status, 409);
 });
 
-// ---------- public data ----------
 test('packages can be filtered', async () => {
   const all = (await client()('GET', '/api/packages')).json;
   assert.ok(all.length >= 20);
@@ -439,7 +440,6 @@ test('script text sent in a form is stored as plain text', async () => {
   assert.equal(list.json.find(b => b.id === r.json.id).special_requests, payload);
 });
 
-// ---------- admin management ----------
 test('admin stats and status update', async () => {
   const s = await admin('GET', '/api/admin/stats');
   assert.equal(s.status, 200);
@@ -508,8 +508,61 @@ test('admin can disable and re-enable a customer account', async () => {
   assert.equal((await admin('PATCH', `/api/admin/users/${target.id}`, { is_active: true })).status, 200);
   const ok = await client()('POST', '/api/auth/login', { email: otherEmail, password: 'Passw0rdOK' });
   assert.equal(ok.status, 200);
+
+  // a customer who is already logged in is cut off as soon as staff switch the account off
+  const session = client();
+  assert.equal((await session('POST', '/api/auth/login', { email: otherEmail, password: 'Passw0rdOK' })).status, 200);
+  assert.equal((await session('GET', '/api/bookings/mine')).status, 200);
+  assert.equal((await admin('PATCH', `/api/admin/users/${target.id}`, { is_active: false })).status, 200);
+  assert.equal((await session('GET', '/api/bookings/mine')).status, 401);
+  assert.equal((await session('GET', '/api/auth/me')).json.user, null);
+  assert.equal((await admin('PATCH', `/api/admin/users/${target.id}`, { is_active: true })).status, 200);
   const adminUser = users.find(u => u.role === 'admin');
   assert.equal((await admin('PATCH', `/api/admin/users/${adminUser.id}`, { is_active: false })).status, 400);
+});
+
+test('price filters work in the currency the visitor chose', async () => {
+  const c = client();
+  const all = (await c('GET', '/api/packages?currency=USD')).json;
+  const limit = all[Math.floor(all.length / 2)].price_converted;
+  const some = (await c('GET', `/api/packages?currency=USD&maxPrice=${limit}`)).json;
+  assert.ok(some.length > 0 && some.length < all.length);
+  assert.ok(some.every(p => p.price_converted <= limit));
+  assert.ok(all.filter(p => p.price_converted <= limit).length === some.length, 'same packages as the prices on screen');
+  const lkr = (await c('GET', `/api/packages?maxPrice=${limit}`)).json;
+  assert.ok(lkr.length < some.length);
+});
+
+test('odd address values (lists, wildcards) never break the search', async () => {
+  const c = client();
+  for (const path of ['/api/packages?q[]=x', '/api/packages?destination[]=1', '/api/packages?category[]=x',
+    '/api/compare?ids[]=1', '/api/suggest?q[]=ab', '/api/packages?currency[]=USD', '/api/currencies?currency[]=USD']) {
+    const r = await c('GET', path);
+    assert.ok(r.status < 500, path);
+    assert.ok(!r.text.includes('Warning'), path + ' printed a PHP warning');
+  }
+  // % and _ are ordinary characters in a search, not wildcards
+  assert.deepEqual((await c('GET', '/api/packages?q=%25')).json, []);
+  assert.deepEqual((await c('GET', '/api/packages?q=_')).json, []);
+});
+
+test('missing pages: a proper page in the browser, plain text for scripts, and no errors for odd paths', async () => {
+  // a payment link that does not exist
+  const bad = await fetch(BASE + '/test-gateway/PAY2612-NOPE12');
+  assert.equal(bad.status, 404);
+  assert.match(await bad.text(), /Payment not found/);
+  // a missing file opened in the browser gets a page, a script or image request gets plain text
+  const page = await fetch(BASE + '/images/nothing.png', { headers: { Accept: 'text/html,application/xhtml+xml' } });
+  assert.equal(page.status, 404);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  assert.match(await page.text(), /find that page/);
+  const script = await fetch(BASE + '/assets/nothing.js');
+  assert.equal(script.status, 404);
+  assert.match(script.headers.get('content-type'), /text\/plain/);
+  // a null byte in the address is refused, without PHP warnings
+  const nul = await fetch(BASE + '/images/%00x.png');
+  assert.equal(nul.status, 400);
+  assert.ok(!(await nul.text()).includes('Warning'));
 });
 
 test('contact form saves a message the admin can read', async () => {
@@ -520,7 +573,6 @@ test('contact form saves a message the admin can read', async () => {
   assert.ok(msgs.some(m => m.message.includes(String(stamp))));
 });
 
-// ---------- booking references ----------
 test('every booking gets a unique reference that its owner and the admin can see', async () => {
   const first = await customer('POST', '/api/bookings', goodBooking());
   const second = await customer('POST', '/api/bookings', goodBooking(2));
@@ -547,7 +599,6 @@ test('every booking gets a unique reference that its owner and the admin can see
   assert.equal(new Set(all.json.map(b => b.reference)).size, all.json.length, 'references are unique');
 });
 
-// ---------- form fields: names, emails, phones, dates, messages ----------
 test('names accept letters in any language and refuse digits and symbols', async () => {
   const guest = client();
   const post = (name) => guest('POST', '/api/auth/register', { name, email: `name${Math.random().toString(36).slice(2)}@example.com`, password: 'Passw0rdOK' });
@@ -592,7 +643,6 @@ test('travel dates are limited at both ends and messages have a length limit', a
   assert.match(long.json.error, new RegExp(String(cfg.messageMax)));
 });
 
-// ---------- search suggestions ----------
 test('suggest: matches destinations and packages, and always sends the popular destinations', async () => {
   const guest = client();
   const r = await guest('GET', '/api/suggest?q=mir');
@@ -625,8 +675,6 @@ test('suggest: popular destinations follow the bookings made', async () => {
   assert.equal(before.length, limit);
 });
 
-// ---------- logout ----------
-// ---------- payments ----------
 const TEST_SECRET = process.env.PAYMENT_TEST_SECRET || 'test-gateway-secret';
 
 // a message the way the test gateway sends it: signed with the secret the two sides share
@@ -655,7 +703,7 @@ test('a payment is worked out on the server and sends the customer to the gatewa
   assert.equal((await client()('POST', '/api/payments', { booking_id: id })).status, 401);
   assert.equal((await other('POST', '/api/payments', { booking_id: id })).status, 404, 'someone else cannot pay for it');
 
-  const res = await customer('POST', '/api/payments', { booking_id: id, amount: 1 }); // an amount from the browser is ignored
+  const res = await customer('POST', '/api/payments', { booking_id: id, amount: 1 });
   assert.equal(res.status, 201);
   assert.equal(res.json.amount, price * 3);
   assert.match(res.json.reference, /^PAY\d{4}-[A-HJ-NP-Z2-9]{6}$/);
@@ -710,7 +758,7 @@ test('a failed payment can be tried again, and a new attempt closes the old one'
   assert.equal((await customer('GET', '/api/bookings/mine')).json.find(b => b.id === id).paid, false);
 
   const second = await startPayment(id);
-  const third = await startPayment(id); // the second one was never finished
+  const third = await startPayment(id);
   assert.notEqual(second.reference, third.reference);
   assert.equal((await customer('GET', `/api/payments/${second.reference}`)).json.status, 'Cancelled');
   assert.equal((await customer('GET', `/api/payments/${third.reference}`)).json.status, 'Created');
@@ -789,7 +837,6 @@ test('logout ends the session', async () => {
   assert.equal((await other('GET', '/api/bookings/mine')).status, 401);
 });
 
-// ---------- SEO and headers ----------
 test('each page gets its own title, and package pages have structured data', async () => {
   const home = await client()('GET', '/');
   assert.match(home.text, /<title>Discover Sri Lanka &amp; Beyond \| SkyTrail Travels<\/title>/);

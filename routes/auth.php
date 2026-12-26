@@ -16,7 +16,7 @@ if ($method === 'POST' && $path === '/api/auth/register') {
         json_response(['error' => t('error.invalid_email')], 400);
     }
     if (!is_strong_password($password)) {
-        json_response(['error' => t('auth.weak_password', ['min' => rule('passwordMinLength')])], 400);
+        json_response(['error' => t('auth.weak_password', ['min' => rule('passwordMinLength'), 'max' => rule('passwordMaxLength')])], 400);
     }
 
     $name = trim($name);
@@ -47,7 +47,6 @@ if ($method === 'POST' && $path === '/api/auth/login') {
     }
     $email = strtolower(trim($email));
 
-    // too many wrong passwords in the last 15 minutes -> make them wait
     $stmt = $db->prepare("SELECT COUNT(*) FROM login_attempts WHERE email = ? AND attempted_at > datetime('now', '-15 minutes')");
     $stmt->execute([$email]);
     if ($stmt->fetchColumn() >= 5) {
@@ -80,6 +79,5 @@ if ($method === 'POST' && $path === '/api/auth/logout') {
 }
 
 if ($method === 'GET' && $path === '/api/auth/me') {
-    $user = isset($_SESSION['user']) ? $_SESSION['user'] : null;
-    json_response(['user' => $user]);
+    json_response(['user' => current_user()]);
 }

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import PlaceArt, { toneFor } from './PlaceArt';
 
-// A destination's photo, or the drawn illustration if it has none.
 export default function DestinationImage({ photo, place, category, flip, decorative = false, eager = false, sizes }) {
   const { t } = useTranslation();
 

@@ -6,7 +6,6 @@ return [
 
     'price.lkr' => 'LKR {amount}',
 
-    // ---- API messages ----
     'error.not_found' => 'Not found.',
     'error.required_all' => 'All fields are required.',
     'error.invalid_email' => 'Enter a valid email address.',
@@ -14,7 +13,7 @@ return [
 
     'auth.login_required' => 'Login required.',
     'auth.admin_required' => 'Administrator access required.',
-    'auth.weak_password' => 'Password must be at least {min} characters and include a letter and a number.',
+    'auth.weak_password' => 'Password must be {min} to {max} characters and include a letter and a number.',
     'auth.email_taken' => 'An account with this email already exists.',
     'auth.credentials_required' => 'Email and password are required.',
     'auth.locked' => 'Too many failed attempts. Please try again in 15 minutes.',
@@ -54,13 +53,20 @@ return [
     'gateway.for' => 'For',
     'gateway.reference' => 'Payment reference',
     'gateway.amount' => 'Amount',
+    'gateway.charged' => 'You will be charged {amount}. This gateway takes payments in LKR, so the amount above is only a guide.',
     'gateway.holder' => 'Name on card',
     'gateway.card_number' => 'Card number',
     'gateway.expiry' => 'Expiry',
     'gateway.cvc' => 'Security code',
     'gateway.pay' => 'Pay {amount}',
     'gateway.cancel' => 'Cancel and go back',
-    'gateway.back' => 'Back to SkyTrail Travels',
+    'notice.not_found_heading' => 'We can\'t find that page',
+    'notice.not_found_text' => 'This link is not valid. It may be old, or the address may have a typo.',
+    'gateway.closed_title' => 'This payment is already finished',
+    'gateway.see_result' => 'See the payment result',
+    'notice.go_home' => 'Home',
+    'notice.go_browse' => 'Browse packages',
+    'notice.go_bookings' => 'My bookings',
     'gateway.closed' => 'This payment has already been marked as {status}.',
     'gateway.test_cards' => 'Test cards',
     'gateway.card_hint' => 'Use any future expiry date such as 12/30 and any 3 digit security code.',
@@ -122,7 +128,6 @@ return [
     'admin.faq.answer' => 'Answer must be 10 to 800 characters.',
     'admin.faq.not_found' => 'FAQ not found.',
 
-    // ---- page titles and descriptions (search results, link previews) ----
     'meta.home.title' => 'Discover Sri Lanka & Beyond | SkyTrail Travels',
     'meta.home.description' => 'Handpicked Sri Lankan and international holiday packages: cultural tours, beach escapes, wildlife safaris, honeymoons and corporate retreats, planned by SkyTrail Travels in Kandy.',
     'meta.destinations.title' => 'Destinations & Packages | SkyTrail Travels',
@@ -156,7 +161,6 @@ return [
     'meta.not_found.title' => 'Page not found | SkyTrail Travels',
     'meta.not_found.description' => 'This page could not be found.',
 
-    // ---- server-rendered pages ----
     'page.nav.label' => 'Main',
     'page.nav.home' => 'Home',
     'page.nav.destinations' => 'Destinations',

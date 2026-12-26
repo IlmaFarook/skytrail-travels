@@ -62,7 +62,6 @@ function get_db(): PDO
     if (!in_array('reference', $bookingCols, true)) {
         $db->exec('ALTER TABLE bookings ADD COLUMN reference TEXT');
     }
-    // bookings made before references existed get one too
     $missing = $db->query('SELECT id, created_at FROM bookings WHERE reference IS NULL')->fetchAll();
     $setReference = $db->prepare('UPDATE bookings SET reference = ? WHERE id = ?');
     foreach ($missing as $old) {

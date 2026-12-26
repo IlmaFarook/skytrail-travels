@@ -12,9 +12,13 @@ require __DIR__ . '/lib/site.php';
 require __DIR__ . '/lib/seo.php';
 require __DIR__ . '/lib/prerender.php';
 require __DIR__ . '/lib/backup.php';
+require __DIR__ . '/lib/notice.php';
 
-// if the file exists inside public/ (JS, CSS, images) let PHP serve it as it is
-$uri = urldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+$uri = urldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+if (strpos($uri, "\0") !== false) { // a null byte is never part of a real address
+    http_response_code(400);
+    exit;
+}
 if (is_file(__DIR__ . '/public' . $uri)) {
     return false;
 }
@@ -54,16 +58,16 @@ if ($path === '/sitemap.xml') {
 // (a browser would try to run the page as a script and fail with a confusing error)
 if (preg_match('#^/(assets|images|fonts)/#', $path)) {
     http_response_code(404);
+    if (($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') === 'document' || strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html') === 0) {
+        notice_not_found();
+    }
     header('Content-Type: text/plain; charset=utf-8');
     echo 'Not found';
     exit;
 }
 
-// the built-in test payment gateway has pages of its own
 require __DIR__ . '/routes/gateway.php';
 
-// every non-API page gets the React shell, with the title and meta tags
-// for that page filled in here
 if (strpos($path, '/api/') !== 0) {
     $meta = get_page_meta($path, $db);
     if ($meta === null) {

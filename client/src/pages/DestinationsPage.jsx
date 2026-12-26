@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import PackageCard from '../components/PackageCard';
+import MenuSelect from '../components/MenuSelect';
 import usePageMeta from '../hooks/usePageMeta';
 import CurrencyNote from '../components/CurrencyNote';
 import { useCurrency } from '../context/CurrencyContext';
@@ -22,7 +23,6 @@ export default function DestinationsPage() {
   const [maxDuration, setMaxDuration] = useState(searchParams.get('maxDuration') || '');
   const [q, setQ] = useState(searchParams.get('q') || '');
 
-  // the filters that were last applied (what the list on screen belongs to)
   const [applied, setApplied] = useState({ destination, category, maxPrice, maxDuration, q });
 
   useEffect(() => {
@@ -30,8 +30,20 @@ export default function DestinationsPage() {
     api.getCategories().then(setCategories).catch(() => setCategories([]));
   }, []);
 
+  // a price typed in one currency means nothing in another, so the price filter is cleared when the currency changes
+  const lastCurrency = useRef(currency);
   useEffect(() => {
-    api.getPackages(applied).then(setPackages).catch(() => setPackages([]));
+    if (lastCurrency.current === currency) return;
+    lastCurrency.current = currency;
+    setMaxPrice('');
+    setApplied(a => ({ ...a, maxPrice: '' }));
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('maxPrice'); return next; }, { replace: true });
+  }, [currency, setSearchParams]);
+
+  useEffect(() => {
+    let current = true;
+    api.getPackages(applied).then(list => current && setPackages(list)).catch(() => current && setPackages([]));
+    return () => { current = false; };
   }, [applied, currency]);
 
   const applyFilters = (e) => {
@@ -63,21 +75,18 @@ export default function DestinationsPage() {
         <form className="filters" onSubmit={applyFilters}>
           <div className="field">
             <label htmlFor="f-destination">{t('destinations.filters.destination')}</label>
-            <select id="f-destination" value={destination} onChange={e => setDestination(e.target.value)}>
-              <option value="">{t('destinations.filters.allDestinations')}</option>
-              {destinations.map(d => <option key={d.id} value={d.id}>{d.name}, {d.country}</option>)}
-            </select>
+            <MenuSelect id="f-destination" className="menu-field" value={String(destination)} onChange={setDestination}
+              options={[{ value: '', label: t('destinations.filters.allDestinations') }, ...destinations.map(d => ({ value: String(d.id), label: `${d.name}, ${d.country}` }))]} />
           </div>
           <div className="field">
             <label htmlFor="f-category">{t('destinations.filters.category')}</label>
-            <select id="f-category" value={category} onChange={e => setCategory(e.target.value)}>
-              <option value="">{t('destinations.filters.allCategories')}</option>
-              {categories.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <MenuSelect id="f-category" className="menu-field" value={category} onChange={setCategory}
+              options={[{ value: '', label: t('destinations.filters.allCategories') }, ...categories.map(c => ({ value: c, label: c }))]} />
           </div>
           <div className="field">
-            <label htmlFor="f-maxprice">{t('destinations.filters.maxPrice')}</label>
-            <input type="number" id="f-maxprice" min="0" step="5000" placeholder={t('destinations.filters.maxPricePlaceholder')}
+            <label htmlFor="f-maxprice">{t('destinations.filters.maxPrice', { currency })}</label>
+            <input type="number" id="f-maxprice" min="0" step={currency === 'LKR' ? 5000 : 1}
+              placeholder={currency === 'LKR' ? t('destinations.filters.maxPricePlaceholder') : t('destinations.filters.anyPrice')}
               value={maxPrice} onChange={e => setMaxPrice(e.target.value)} />
           </div>
           <div className="field">

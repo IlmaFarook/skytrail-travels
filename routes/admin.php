@@ -1,5 +1,4 @@
 <?php
-// everything here is for admin accounts only
 
 function package_error($b, $db) {
     if (!text_ok(isset($b['title']) ? $b['title'] : '', 3, 120)) {
@@ -82,7 +81,6 @@ function faq_error($b) {
     return '';
 }
 
-// ---------- bookings ----------
 if ($method === 'GET' && $path === '/api/admin/bookings') {
     require_admin();
     $rows = $db->query('SELECT b.*, p.title AS package_title, d.name AS destination_name,
@@ -116,7 +114,6 @@ if ($method === 'GET' && $path === '/api/admin/stats') {
     ]);
 }
 
-// ---------- packages ----------
 if ($method === 'POST' && $path === '/api/admin/packages') {
     require_admin();
     $b = body();
@@ -155,7 +152,6 @@ if ($method === 'DELETE' && preg_match('#^/api/admin/packages/([0-9]+)$#', $path
     json_response(['ok' => true]);
 }
 
-// ---------- destinations ----------
 if ($method === 'POST' && $path === '/api/admin/destinations') {
     require_admin();
     $b = body();
@@ -196,7 +192,6 @@ if ($method === 'DELETE' && preg_match('#^/api/admin/destinations/([0-9]+)$#', $
     json_response(['ok' => true]);
 }
 
-// ---------- customer accounts ----------
 if ($method === 'GET' && $path === '/api/admin/users') {
     require_admin();
     $rows = $db->query('SELECT u.id, u.name, u.email, u.role, u.is_active, u.created_at,
@@ -224,7 +219,6 @@ if ($method === 'PATCH' && preg_match('#^/api/admin/users/([0-9]+)$#', $path, $m
     json_response(['ok' => true]);
 }
 
-// ---------- testimonials ----------
 if ($method === 'POST' && $path === '/api/admin/testimonials') {
     require_admin();
     $b = body();
@@ -258,7 +252,6 @@ if ($method === 'DELETE' && preg_match('#^/api/admin/testimonials/([0-9]+)$#', $
     json_response(['ok' => true]);
 }
 
-// ---------- journal posts ----------
 if ($method === 'POST' && $path === '/api/admin/blog') {
     require_admin();
     $b = body();
@@ -292,7 +285,6 @@ if ($method === 'DELETE' && preg_match('#^/api/admin/blog/([0-9]+)$#', $path, $m
     json_response(['ok' => true]);
 }
 
-// ---------- FAQs ----------
 if ($method === 'POST' && $path === '/api/admin/faqs') {
     require_admin();
     $b = body();
@@ -327,13 +319,11 @@ if ($method === 'DELETE' && preg_match('#^/api/admin/faqs/([0-9]+)$#', $path, $m
     json_response(['ok' => true]);
 }
 
-// ---------- contact messages ----------
 if ($method === 'GET' && $path === '/api/admin/messages') {
     require_admin();
     json_response($db->query('SELECT * FROM contact_messages ORDER BY created_at DESC, id DESC')->fetchAll());
 }
 
-// ---------- currencies ----------
 if ($method === 'GET' && $path === '/api/admin/currencies') {
     require_admin();
     ensure_fresh_rates($db);
@@ -414,7 +404,6 @@ if ($method === 'DELETE' && preg_match('#^/api/admin/currencies/([A-Za-z]{3})$#'
     json_response(['ok' => true]);
 }
 
-// ---------- site settings (contact details and links) ----------
 if ($method === 'GET' && $path === '/api/admin/site') {
     require_admin();
     json_response(business($db));
