@@ -17,11 +17,15 @@ Customers can browse and search destinations and packages, compare up to three, 
 You need PHP 8 (with the `pdo_sqlite` extension, which most installs include) and Node.js.
 
 ```bash
+git clone https://github.com/IlmaFarook/skytrail-travels.git
+cd skytrail-travels
 npm run build     # installs the client packages and builds the React app into ./public
 npm start         # serves everything on http://localhost:3000
 ```
 
 The built site in `public/` is not kept in git. The first `npm start` builds it if it is missing (about a minute, it needs internet for the packages). The database is created on the first request.
+
+Once `public/` is built, Node.js is not needed to run the site. PHP can serve it on its own: `php -S localhost:3000 -t public router.php`.
 
 `npm start` serves the files that were built, so a change shows only after `npm run build` and a refresh. For front-end work with live updates run `npm run dev` and open http://localhost:5173. It starts the PHP site on port 3000 too (or uses the one already running), and Vite sends `/api` requests to it.
 
@@ -41,11 +45,12 @@ npx playwright install # once, downloads the browsers
 npm test               # API tests
 npm run test:e2e       # browser tests (BROWSER=firefox or BROWSER=webkit for the other engines)
 npm run test:i18n      # checks that no text is typed into the React code
+npm run test:db        # data survives restarts and backups work
 npm run test:payhere   # the PayHere payment code, with made-up sandbox keys
 node --test tests/i18n-server.test.mjs   # same check for the PHP code
 ```
 
-The API and browser tests start their own server (port 3100) with their own empty database, `db/test.db`, and remove it afterwards. They never touch the real accounts and bookings in `db/skytrail.db`, so nothing needs resetting.
+The API and browser tests start their own server (port 3100) with their own empty database, `skytrail-test.db` in the computer's temporary folder, and remove it afterwards. They never touch the real accounts and bookings in `db/skytrail.db`, so nothing needs resetting.
 
 ## Your data
 
